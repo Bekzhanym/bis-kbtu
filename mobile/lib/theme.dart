@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Colours of the website (frontend/src/index.css)
 const navy = Color(0xFF141B93);

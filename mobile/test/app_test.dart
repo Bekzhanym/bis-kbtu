@@ -1,7 +1,7 @@
 import 'package:family_budget/api/api_client.dart';
 import 'package:family_budget/auth.dart';
 import 'package:family_budget/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
