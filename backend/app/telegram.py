@@ -103,3 +103,35 @@ def notify_limits(added: list[tuple[int, int, date, Decimal]]) -> None:
                 models.TelegramLink.user_id.in_({user_id, *admin_ids})).all()
             for chat_id in {link.chat_id for link in links}:
                 _send(chat_id, text)
+                with SessionLocal() as db:
+                        notify_personal_limits(db, added)
+
+def notify_personal_limits(db, added: list[tuple[int, int, date, Decimal]]) -> None:
+    """Personal limit alerts go only to the owner; only the owner's own expenses count."""
+    groups: dict[tuple[int, int, date], Decimal] = {}
+    for user_id, category_id, d, amount in added:
+        key = (user_id, category_id, month_range(d)[0])
+        groups[key] = groups.get(key, Decimal(0)) + amount
+
+    for (user_id, category_id, start), amount in groups.items():
+        budget = db.query(models.PersonalBudget).filter_by(
+            user_id=user_id, category_id=category_id, month_start=start).first()
+        if not budget:
+            continue
+        _, end = month_range(start)
+        T = models.Transaction
+        after = Decimal(db.query(func.coalesce(func.sum(T.amount), 0)).filter(
+            T.user_id == user_id, T.category_id == category_id,
+            T.transaction_date >= start, T.transaction_date < end).scalar())
+        level = threshold_crossed(after - amount, after, budget.monthly_limit)
+        if not level:
+            continue
+        link = db.query(models.TelegramLink).filter_by(user_id=user_id).first()
+        if not link:
+            continue
+        name = budget.category.category_name
+        text = (f"⚠️ Ваш личный лимит «{name}» превышен: {money(after)} из {money(budget.monthly_limit)}."
+                if level == 100 else
+                f"🔔 Ваш личный лимит «{name}»: потрачено {money(after)} из {money(budget.monthly_limit)} "
+                f"({round(after / budget.monthly_limit * 100)}%).")
+        _send(link.chat_id, text)

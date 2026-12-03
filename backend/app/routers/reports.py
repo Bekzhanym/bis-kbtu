@@ -37,17 +37,26 @@ def monthly_report(month: date = Query(..., description="Any date in the month, 
     by_cat = dict(db.query(T.category_id, func.sum(T.amount)).filter(*in_month).group_by(T.category_id))
     limits = {b.category_id: b.monthly_limit
               for b in db.query(models.Budget).filter(models.Budget.month_start == start)}
+    my_by_cat = dict(db.query(T.category_id, func.sum(T.amount)).filter(*in_month, T.user_id == user.user_id)
+                     .group_by(T.category_id))
+    my_limits = {b.category_id: b.monthly_limit for b in db.query(models.PersonalBudget).filter(
+        models.PersonalBudget.user_id == user.user_id, models.PersonalBudget.month_start == start)}
 
     categories = []
     for c in db.query(models.Category).order_by(models.Category.category_name):
         spent = Decimal(by_cat.get(c.category_id) or 0)
         lim = limits.get(c.category_id)
-        if not c.is_active and not spent and lim is None:
+        mine = Decimal(my_by_cat.get(c.category_id) or 0)
+        my_lim = my_limits.get(c.category_id)
+        if not c.is_active and not spent and lim is None and my_lim is None:
             continue
         categories.append(schemas.CategoryReport(
             category_id=c.category_id, category_name=c.category_name, monthly_limit=lim, spent=spent,
             remaining=(lim - spent) if lim is not None else None,
             over_limit=lim is not None and spent > lim,
+            my_spent=mine, my_limit=my_lim,
+            my_remaining=(my_lim - mine) if my_lim is not None else None,
+            my_over_limit=my_lim is not None and mine > my_lim,
         ))
 
     members = [
@@ -62,9 +71,9 @@ def monthly_report(month: date = Query(..., description="Any date in the month, 
         month_start=start,
         total_spent=sum((c.spent for c in categories), Decimal(0)),
         total_limit=sum((c.monthly_limit for c in categories if c.monthly_limit), Decimal(0)),
-        my_spent=my, categories=categories, members=members,
+        my_spent=my, my_total_limit=sum((c.my_limit for c in categories if c.my_limit), Decimal(0)),
+        categories=categories, members=members,
     )
-
 
 @router.get("/compare", response_model=schemas.MonthCompare)
 def compare_months(month: date = Query(..., description="Any date in the month, e.g. 2026-10-01"),

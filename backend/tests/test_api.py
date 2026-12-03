@@ -516,3 +516,28 @@ def test_call_gemini_request_shape_and_empty_response(monkeypatch):
     assert sent["body"]["contents"][0]["parts"][0]["text"] == "Q"
     reply.clear()
     assert "Не получилось" in assistant.call_gemini("SYS", "Q")
+
+
+def test_statement_analysis():
+    from decimal import Decimal
+
+    from app.bank_analysis import analyze_statement
+    a = analyze_statement("""01.10.26 + 100 000,00 ₸ Пополнение С Kaspi Депозита
+02.10.26 + 5 000,00 ₸ Перевод Айдар К.
+03.10.26 - 7 000,00 ₸ Перевод Айдар К.
+04.10.26 - 2 500,00 ₸ Покупка MAGNUM
+05.10.26 - 1 990,00 ₸ Покупка Netflix
+05.11.26 - 1 990,00 ₸ Покупка Netflix
+06.11.26 - 10 000,00 ₸ Снятие Банкомат""")
+    assert a["income"] == Decimal("5000.00") and a["own_moves"] == Decimal("100000.00")
+    assert a["outgoing"] == Decimal("23480.00") and a["net"] == Decimal("-18480.00")
+    assert a["purchases"] == Decimal("6480.00") and a["cash"] == Decimal("10000.00")
+    assert a["people"] == [{"name": "Айдар К.", "sent": Decimal("7000.00"), "received": Decimal("5000.00"), "count": 2}]
+    assert a["repeated"] == [{"name": "Netflix", "amount": Decimal("1990.00"), "months": 2}]
+    assert a["largest"]["name"] == "MAGNUM"
+
+
+def test_statement_analysis_of_empty_text():
+    from app.bank_analysis import analyze_statement
+    a = analyze_statement("")
+    assert a["outgoing"] == 0 and a["largest"] is None and a["people"] == []

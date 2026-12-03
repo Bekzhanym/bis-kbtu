@@ -38,6 +38,7 @@ class Row:
     details: str
     category_name: str | None
     selected: bool
+    sign: str = "-"  # "+" money in, "-" money out
 
 
 def extract_text(pdf: bytes) -> str:
@@ -54,17 +55,22 @@ def guess_category(details: str) -> str | None:
     return next((name for pattern, name in KEYWORDS if pattern.search(details)), None)
 
 
-def parse_statement(text: str) -> list[Row]:
+def parse_all_rows(text: str) -> list[Row]:
+    """Every operation in the statement, incoming and outgoing."""
     rows = []
     for line in text.splitlines():
         m = ROW.search(line.strip())
-        if not m or m["sign"] == "+":
+        if not m:
             continue
         op = m["op"].lower()
-        if op not in SPENDING | MAYBE:
-            continue
-        amount = Decimal(re.sub(r"[\s  ]", "", m["amount"]).replace(",", "."))
+        amount = Decimal(re.sub(r"\s", "", m["amount"]).replace(",", "."))
         details = " ".join(m["details"].split())[:200]
         rows.append(Row(date=_date(m["date"]), amount=amount, operation=m["op"], details=details,
-                        category_name=guess_category(details), selected=op in SPENDING))
+                        category_name=guess_category(details), selected=op in SPENDING,
+                        sign="+" if m["sign"] == "+" else "-"))
     return rows
+
+
+def parse_statement(text: str) -> list[Row]:
+    """Only the outgoing operations that can be imported as expenses."""
+    return [r for r in parse_all_rows(text) if r.sign == "-" and r.operation.lower() in SPENDING | MAYBE]

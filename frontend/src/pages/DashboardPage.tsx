@@ -12,6 +12,7 @@ import { dailyTotals } from '../lib/filters'
 import { dateLabel, kzt, monthLabel, monthStart } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import { useMonth } from '../lib/useMonth'
+import { MyLimitsSection } from '../components/MyLimitsSection'
 
 export function DashboardPage() {
   const { t } = useI18n()
@@ -25,6 +26,7 @@ export function DashboardPage() {
 
   const r = report.data
   const over = r?.categories.filter((c) => c.over_limit) ?? []
+  const myOver = r?.categories.filter((c) => c.my_over_limit) ?? []
   const remaining = r ? Number(r.total_limit) - Number(r.total_spent) : 0
   const days = dailyTotals(recent.data ?? [], month)
   const peak = Math.max(...days, 1)
@@ -55,6 +57,12 @@ export function DashboardPage() {
           {over.map((c) => (
             <Alert kind="warning" key={c.category_id}>
               Лимит по категории <b>{c.category_name}</b> превышен на {kzt(-Number(c.remaining))}
+            </Alert>
+          ))}
+
+          {myOver.map((c) => (
+            <Alert kind="warning" key={`my-${c.category_id}`}>
+              Ваш личный лимит по категории <b>{c.category_name}</b> превышен на {kzt(-Number(c.my_remaining))}
             </Alert>
           ))}
 
@@ -91,7 +99,9 @@ export function DashboardPage() {
               </div>
             </section>
           )}
-
+          {categories.data && (
+            <MyLimitsSection month={month} categories={categories.data} onChanged={() => void report.reload()} />
+          )}
           {r && recent.data && <Achievements report={r} compare={cmp ?? null} mine={recent.data} />}
 
           {shares.length > 0 && (

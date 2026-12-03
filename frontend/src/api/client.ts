@@ -1,5 +1,5 @@
 import type {
-  Budget, Category, ImportPreview, MonthCompare, MonthlyReport, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
+  Budget, Category, PersonalBudget, ImportPreview, MonthCompare, MonthlyReport, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
 } from './types'
 
 const TOKEN_KEY = 'fbt_token'
@@ -64,6 +64,8 @@ const MESSAGES: Record<string, string> = {
   'No Kaspi expenses found in this file': 'В файле не найдено расходов Kaspi. Это выписка Kaspi Gold?',
   'Value error, Expense date cannot be in the future': 'Дата расхода не может быть в будущем',
   'Value error, Password must contain letters and digits': 'Пароль должен содержать буквы и цифры',
+  'You already have a personal limit for this category and month': 'У вас уже есть личный лимит на эту категорию в этом месяце',
+  'Personal limit not found': 'Личный лимит не найден',
 }
 
 function messageFrom(detail: unknown, fallback: string): string {
@@ -191,6 +193,15 @@ export const api = {
     request<Budget>(`/api/budgets/${id}`, { method: 'PATCH', body: { monthly_limit } }),
   deleteBudget: (id: number) => request<void>(`/api/budgets/${id}`, { method: 'DELETE' }),
 
+
+  // personal limits
+  myBudgets: (month?: string) => request<PersonalBudget[]>('/api/my-budgets', { query: { month } }),
+  createMyBudget: (data: { category_id: number; month_start: string; monthly_limit: string }) =>
+    request<PersonalBudget>('/api/my-budgets', { method: 'POST', body: data }),
+  updateMyBudget: (id: number, monthly_limit: string) =>
+    request<PersonalBudget>(`/api/my-budgets/${id}`, { method: 'PATCH', body: { monthly_limit } }),
+  deleteMyBudget: (id: number) => request<void>(`/api/my-budgets/${id}`, { method: 'DELETE' }),
+  
   // reports
   monthlyReport: (month: string) => request<MonthlyReport>('/api/reports/monthly', { query: { month } }),
   // telegram

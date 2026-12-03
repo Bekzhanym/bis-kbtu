@@ -358,3 +358,4 @@ tfoot td { font-weight: 700; border-bottom: 0; background: var(--grey); }
 .chat-form { display: flex; gap: 10px; }
 .chat-form input { flex: 1; }
 @media (max-width: 700px) { .chat-form { flex-direction: column; } .bubble { max-width: 100%; } }
+.text-bad { color: var(--danger); }
