@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from datetime import date as date_type
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -244,9 +245,51 @@ class ImportRow(BaseModel):
     duplicate: bool  # the same date and amount is already among your expenses
 
 
+class NamedTotal(BaseModel):
+    name: str
+    total: Decimal
+    count: int
+
+
+class PersonTransfers(BaseModel):
+    name: str
+    sent: Decimal
+    received: Decimal
+    count: int
+
+
+class RepeatedPayment(BaseModel):
+    name: str
+    amount: Decimal
+    months: int
+
+
+class LargestExpense(BaseModel):
+    name: str
+    amount: Decimal
+    date: date_type
+
+
+class StatementAnalysis(BaseModel):
+    income: Decimal
+    outgoing: Decimal
+    net: Decimal
+    purchases: Decimal
+    transfers_out: Decimal
+    transfers_in: Decimal
+    cash: Decimal
+    own_moves: Decimal
+    categories: list[NamedTotal]
+    merchants: list[NamedTotal]
+    people: list[PersonTransfers]
+    repeated: list[RepeatedPayment]
+    largest: LargestExpense | None
+
+
 class ImportPreview(BaseModel):
     rows: list[ImportRow]
     skipped_income: int
+    analysis: StatementAnalysis
 
 
 class ImportConfirm(BaseModel):

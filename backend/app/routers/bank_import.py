@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
+from ..bank_analysis import analyze_statement
 from ..bank_import import ROW, extract_text, parse_statement
 from ..database import get_db
 from ..deps import get_current_user
@@ -45,7 +46,7 @@ async def preview_kaspi(request: Request, user: models.User = Depends(get_curren
             category_id=categories.get(r.category_name) if r.category_name else None,
             selected=r.selected and not dup, duplicate=dup))
     income = sum(1 for line in text.splitlines() if (m := ROW.search(line.strip())) and m["sign"] == "+")
-    return schemas.ImportPreview(rows=out, skipped_income=income)
+    return schemas.ImportPreview(rows=out, skipped_income=income, analysis=analyze_statement(text))
 
 
 @router.post("/confirm", response_model=list[schemas.TransactionOut], status_code=201)
