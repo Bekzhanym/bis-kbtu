@@ -7,6 +7,13 @@ export const LANGS: { code: Lang; label: string; locale: string }[] = [
 ]
 
 export const ru = {
+  'assistant.intro': 'Помощник использует итоги семьи, лимиты по категориям и ваши расходы.',
+  'assistant.suggestions': 'Готовые вопросы',
+  'assistant.disabled': 'ИИ-помощник ещё не настроен на сервере: нужен GEMINI_API_KEY.',
+  'assistant.input': 'Введите свой вопрос о бюджете',
+  'assistant.send': 'Спросить',
+  'assistant.thinking': 'Помощник думает',
+  'assistant.check': 'Проверяйте суммы в месячном отчёте.',
   'app.title': 'Семейный бюджет',
   'nav.home': 'Главная', 'nav.transactions': 'Расходы', 'nav.report': 'Отчёт', 'nav.assistant': 'Помощник', 'nav.admin': 'Управление', 'nav.profile': 'Профиль',
   'header.logout': 'Выйти', 'header.language': 'Язык',
@@ -30,6 +37,13 @@ export const ru = {
 export type Key = keyof typeof ru
 
 const kk: Partial<Record<Key, string>> = {
+  'assistant.intro': 'Көмекші отбасының жалпы шығындарын, санаттар бойынша лимиттерді және сіздің шығындарыңызды пайдаланады.',
+  'assistant.suggestions': 'Дайын сұрақтар',
+  'assistant.disabled': 'Көмекшіні іске қосу үшін серверде GEMINI_API_KEY кілтін орнату қажет.',
+  'assistant.input': 'Бюджет туралы сұрағыңызды жазыңыз',
+  'assistant.send': 'Сұрау',
+  'assistant.thinking': 'Көмекші жауап дайындап жатыр',
+  'assistant.check': 'Сомаларды айлық есептен тексеріңіз.',
   'app.title': 'Отбасылық бюджет',
   'nav.home': 'Басты бет', 'nav.transactions': 'Шығындар', 'nav.report': 'Есеп', 'nav.assistant': 'Көмекші', 'nav.admin': 'Басқару', 'nav.profile': 'Профиль',
   'header.logout': 'Шығу', 'header.language': 'Тіл',
@@ -52,6 +66,13 @@ const kk: Partial<Record<Key, string>> = {
 }
 
 const en: Partial<Record<Key, string>> = {
+  'assistant.intro': 'The assistant uses family totals, category limits and your own expenses.',
+  'assistant.suggestions': 'Suggested questions',
+  'assistant.disabled': 'Set GEMINI_API_KEY on the server to enable the assistant.',
+  'assistant.input': 'Ask your own budget question',
+  'assistant.send': 'Ask',
+  'assistant.thinking': 'The assistant is thinking',
+  'assistant.check': 'Check amounts against the monthly report.',
   'app.title': 'Family budget',
   'nav.home': 'Home', 'nav.transactions': 'Expenses', 'nav.report': 'Report', 'nav.assistant': 'Assistant', 'nav.admin': 'Manage', 'nav.profile': 'Profile',
   'header.logout': 'Log out', 'header.language': 'Language',

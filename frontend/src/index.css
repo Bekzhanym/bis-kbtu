@@ -340,10 +340,10 @@ tfoot td { font-weight: 700; border-bottom: 0; background: var(--grey); }
 
 /* ---------- AI assistant chat ---------- */
 .chat { display: flex; flex-direction: column; gap: 14px; max-width: 820px; }
-.chat-empty { display: flex; flex-direction: column; gap: 10px; }
-.chat-empty p { margin: 0; }
+.chat-suggestions { display: flex; flex-direction: column; gap: 10px; }
+.chat-suggestions h2 { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--magenta); color: var(--magenta); background: #fff; cursor: pointer; }
+.chip { text-align: start; font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--magenta); color: var(--magenta); background: #fff; cursor: pointer; }
 .chip:hover:not(:disabled) { background: var(--magenta-soft); }
 .chat-log { display: flex; flex-direction: column; gap: 10px; }
 .bubble { max-width: 85%; padding: 12px 16px; border-radius: 14px; white-space: pre-wrap; line-height: 1.5; }

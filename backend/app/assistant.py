@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 MODEL = "gemini-3.5-flash"
 MAX_QUESTIONS_PER_HOUR = 20
+MAX_PERSONAL_EXPENSES = 150
 
 INSTRUCTIONS = """Ты финансовый помощник в приложении Family Budget Tracker (семейный бюджет, Казахстан, суммы в тенге ₸).
 Отвечай на языке вопроса (русский, казахский или английский), коротко и по делу: 2–6 предложений или короткий список.
@@ -67,11 +68,23 @@ def build_context(db: Session, user: models.User, today: date | None = None) -> 
     lines.append(f"Всего семья: {money(sum(now.values(), Decimal(0)))}; "
                  f"в прошлом месяце: {money(sum(before.values(), Decimal(0)))}.")
 
-    mine = db.query(T).filter(T.user_id == user.user_id, T.transaction_date >= start - timedelta(days=60),
-                              T.transaction_date < end).order_by(T.transaction_date)
-    rows = [f"{t.transaction_date:%d.%m} {t.category.category_name} {money(t.amount)}" for t in mine]
+    mine = (
+        db.query(T)
+        .filter(T.user_id == user.user_id, T.transaction_date >= start - timedelta(days=60),
+                T.transaction_date < end)
+        .order_by(T.transaction_date.desc(), T.transaction_id.desc())
+        .limit(MAX_PERSONAL_EXPENSES + 1)
+        .all()
+    )
+    rows = [
+        f"{t.transaction_date:%d.%m} {t.category.category_name} {money(t.amount)}"
+        for t in reversed(mine[:MAX_PERSONAL_EXPENSES])
+    ]
     lines.append("\nЛичные расходы пользователя за последние ~3 месяца (дата, категория, сумма):")
-    lines += rows[-150:] or ["нет расходов"]
+    if len(mine) > MAX_PERSONAL_EXPENSES:
+        lines.append(f"Показаны только последние {MAX_PERSONAL_EXPENSES} записей. "
+                     "При ответе о личных расходах укажи это ограничение.")
+    lines += rows or ["нет расходов"]
     return "\n".join(lines)
 
 
