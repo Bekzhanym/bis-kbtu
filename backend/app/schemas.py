@@ -158,6 +158,28 @@ class BudgetOut(BaseModel):
     month_start: date
     monthly_limit: Decimal
 
+# ---------- personal budgets ----------
+class PersonalBudgetIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category_id: int
+    month_start: MonthStart
+    monthly_limit: Money
+
+
+class PersonalBudgetUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    monthly_limit: Money
+
+
+class PersonalBudgetOut(BaseModel):
+    personal_budget_id: int
+    category_id: int
+    category_name: str
+    month_start: date
+    monthly_limit: Decimal
+    spent: Decimal
+    remaining: Decimal
+    over_limit: bool
 
 # ---------- reports ----------
 class CategoryReport(BaseModel):
@@ -167,6 +189,11 @@ class CategoryReport(BaseModel):
     spent: Decimal
     remaining: Decimal | None
     over_limit: bool
+
+    my_spent: Decimal = Decimal(0)
+    my_limit: Decimal | None = None
+    my_remaining: Decimal | None = None
+    my_over_limit: bool = False
 
 
 class MemberReport(BaseModel):
@@ -180,6 +207,7 @@ class MonthlyReport(BaseModel):
     total_spent: Decimal
     total_limit: Decimal
     my_spent: Decimal
+    my_total_limit: Decimal = Decimal(0)
     categories: list[CategoryReport]
     members: list[MemberReport]
 

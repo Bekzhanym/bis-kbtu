@@ -79,6 +79,22 @@ class Budget(Base):
 
     category: Mapped[Category] = relationship(lazy="joined")
 
+class PersonalBudget(Base):
+    """A member's own monthly limit for a category. Only its owner sees it."""
+    __tablename__ = "personal_budgets"
+    __table_args__ = (
+        UniqueConstraint("user_id", "category_id", "month_start", name="uq_personal_budgets_user_category_month"),
+        CheckConstraint("monthly_limit > 0", name="ck_personal_budgets_limit"),
+        Index("ix_personal_budgets_user_month", "user_id", "month_start"),
+    )
+
+    personal_budget_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", **FK), nullable=False)
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.category_id", **FK), nullable=False)
+    month_start: Mapped[date] = mapped_column(Date, nullable=False)
+    monthly_limit: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+
+    category: Mapped[Category] = relationship(lazy="joined")
 
 class TelegramLink(Base):
     """Which Telegram chat gets notifications for a user. One chat per user, one user per chat."""

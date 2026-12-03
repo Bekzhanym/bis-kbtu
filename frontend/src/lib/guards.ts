@@ -29,6 +29,16 @@ export function limitAfter(input: TransactionInput, report?: MonthlyReport | nul
   if (after > limit * 0.8) return { kind: 'info', text: `После этого расхода останется ${kzt(limit - after)} из лимита «${c.category_name}»` }
 }
 
+export function personalLimitAfter(input: TransactionInput, report?: MonthlyReport | null): Warning | undefined {
+  if (!report || !input.transaction_date.startsWith(report.month_start.slice(0, 7))) return undefined
+  const c = report.categories.find((x) => x.category_id === input.category_id)
+  if (!c?.my_limit) return undefined
+  const after = Number(c.my_spent ?? 0) + Number(input.amount)
+  const limit = Number(c.my_limit)
+  if (after > limit) return { kind: 'info', text: `После этого расхода ваш личный лимит «${c.category_name}» будет превышен на ${kzt(after - limit)}` }
+  if (after > limit * 0.8) return { kind: 'info', text: `После этого расхода от вашего личного лимита «${c.category_name}» останется ${kzt(limit - after)}` }
+}
+
 export function isFutureDate(date: string, todayIso: string): boolean {
   return date > todayIso
 }

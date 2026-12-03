@@ -37,6 +37,17 @@ export type Budget = {
   monthly_limit: string
 }
 
+export type PersonalBudget = {
+  personal_budget_id: number
+  category_id: number
+  category_name: string
+  month_start: string
+  monthly_limit: string
+  spent: string
+  remaining: string
+  over_limit: boolean
+}
+
 export type CategoryReport = {
   category_id: number
   category_name: string
@@ -44,6 +55,11 @@ export type CategoryReport = {
   spent: string
   remaining: string | null
   over_limit: boolean
+
+  my_spent?: string
+  my_limit?: string | null
+  my_remaining?: string | null
+  my_over_limit?: boolean
 }
 
 export type MonthlyReport = {
@@ -51,6 +67,7 @@ export type MonthlyReport = {
   total_spent: string
   total_limit: string
   my_spent: string
+  my_total_limit?: string
   categories: CategoryReport[]
   members: { user_id: number; full_name: string; spent: string }[]
 }
