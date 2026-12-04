@@ -1,5 +1,5 @@
 import type {
-  Budget, Category, PersonalBudget, ImportPreview, MonthCompare, MonthlyReport, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
+  Budget, Category, PersonalBudget, ImportPreview, MonthCompare, MonthlyReport, NotificationList, NotificationSettings, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
 } from './types'
 
 const TOKEN_KEY = 'fbt_token'
@@ -184,6 +184,15 @@ export const api = {
   updateRecurring: (id: number, data: Partial<RecurringInput & { is_active: boolean }>) =>
     request<Recurring>(`/api/recurring/${id}`, { method: 'PATCH', body: data }),
   deleteRecurring: (id: number) => request<void>(`/api/recurring/${id}`, { method: 'DELETE' }),
+
+  // notifications about recurring payments
+  notifications: () => request<NotificationList>('/api/notifications'),
+  markNotificationRead: (id: number) => request<void>(`/api/notifications/${id}/read`, { method: 'POST' }),
+  markAllNotificationsRead: () => request<void>('/api/notifications/read-all', { method: 'POST' }),
+  clearNotifications: () => request<void>('/api/notifications', { method: 'DELETE' }),
+  notificationSettings: () => request<NotificationSettings>('/api/notifications/settings'),
+  saveNotificationSettings: (data: NotificationSettings) =>
+    request<NotificationSettings>('/api/notifications/settings', { method: 'PUT', body: data }),
 
   // budgets
   budgets: (month?: string) => request<Budget[]>('/api/budgets', { query: { month } }),
