@@ -2,7 +2,7 @@ digraph architecture {
   graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.22, ranksep=0.32, dpi=210, splines=polyline]
   node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=14, margin="0.14,0.09", color="#355377", fontcolor="#172A40", fillcolor="#EBF1F8"]
   edge [fontname="Helvetica", fontsize=12, color="#53708A", fontcolor="#314861", arrowsize=0.70, penwidth=1.35]
-  {rank=same;web [label="Web client\nReact + TypeScript\nJSON via /api"]; mobile [label="Mobile client\nFlutter\nJSON via /api"]; seed [label="Seed data\nCSV import at\nfirst startup",fillcolor="#F2F4F6"];}
+  {rank=same;web [label="Web client\nReact + TypeScript\nJSON via /api"]; mobile [label="Mobile client\nFlutter\nJSON via /api"]; seed [label="Demo seed CSVs\nEmpty database +\nDEMO_PASSWORD",fillcolor="#F2F4F6"];}
   api [label="FastAPI backend\nAuthentication, validation and business rules",fillcolor="#213A62",fontcolor="white"]
   {rank=same; db [label="SQLite\nSQLAlchemy\nDocker volume",shape=cylinder]; tg [label="Telegram Bot API\nNotifications and\nlinked-chat commands",fillcolor="#FBF4E6"]; ai [label="Gemini API\nBudget context and\nthe user’s question",fillcolor="#FBF4E6"];}
   web -> api; mobile -> api; seed -> api [style=dashed];

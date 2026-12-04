@@ -1,0 +1,12 @@
+# The backend builds from the repository root to include the shared seed data.
+**
+!src/
+!src/backend/
+!src/backend/requirements.txt
+!src/backend/app/
+!src/backend/app/**
+!seed/
+!seed/*.csv
+**/__pycache__/
+**/.env*
+**/*.db

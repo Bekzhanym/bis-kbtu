@@ -19,12 +19,13 @@ digraph UC {
     uc8 [label="Import Kaspi PDF statement"];
     uc9 [label="Ask a budget question\n(preset or custom)"];
     uc10 [label="Get limit alerts and\n/week /month /limits reports"];
+    alerts [label="Read payment notifications\nand set reminder timing"];
     uc11 [label="Manage categories"];
     uc12 [label="Set family limits"];
     uc13 [label="Change member roles"];
     uc14 [label="See all family expenses"];
   }
-  member -> {uc1 uc2 uc3 uc4 uc5 uc6 uc7 uc8 uc9 uc10};
+  member -> {uc1 uc2 uc3 uc4 uc5 uc6 uc7 alerts uc8 uc9 uc10};
   admin -> {uc11 uc12 uc13 uc14};
   admin -> member [arrowhead=empty, style=solid, label=" is a", fontsize=10, fontname="Helvetica", constraint=false];
   uc10 -> tg; uc9 -> ai;
