@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: src/backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,19 +17,29 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Start the Docker demo and sign in through the web proxy
+        working-directory: .
+        run: |
+          python src/backend/init_demo_env.py
+          docker compose up --build --wait --wait-timeout 120
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://localhost:8080/api/health
+          . ./.env
+          curl --fail --silent --show-error --output /dev/null \
+            --json "{\"email\":\"dana.m@example.com\",\"password\":\"$DEMO_PASSWORD\"}" \
+            http://localhost:8080/api/auth/login
 
   frontend:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: src/frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: src/frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -39,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile
+        working-directory: src/mobile
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

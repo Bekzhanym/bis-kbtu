@@ -1,0 +1,16 @@
+# AI use in Family Budget Tracker
+
+## Development and documentation
+
+| Student ID | Tool | What the tool helped with | What was checked or changed |
+| --- | --- | --- | --- |
+| 24B032028 | Claude chat | Drafted the personal-limit API and the React form where a member sets a monthly category limit. | The contributor checked access with two member accounts. An attempt to change another member's personal limit returned HTTP 404. [Personal-limit implementation](https://github.com/Bekzhanym/bis-kbtu/commit/686be83be62fbb820210379e0d8a30a2692649fd) |
+| 24B032028 | Claude chat | Drafted the use-case, ER and architecture diagrams and parts of the end-term reports. | The contributor compared the tables and keys with the database models and checked the use cases against the screens available in the app. [Published diagrams](docs/project-overview.md#design-diagrams) |
+| 24B032010 | ChatGPT | Reviewed code for the monthly reports, achievements and budget assistant, and suggested corrections. | The contributor reviewed the suggestions and corrected the code. The tests cover the percentage change between two months, achievement streaks and the outgoing Gemini request. [API tests](src/backend/tests/test_api.py) · [Achievement tests](src/frontend/src/lib/achievements.test.ts) |
+| 24B032010 | OpenAI Codex | Implemented 16 one-click questions in Russian, Kazakh and English across four budget topics. | A browser check covered all three languages, six button clicks and a typed question. Each click sent the displayed question once. The external model call used a test reply. [Quick questions](https://github.com/Bekzhanym/bis-kbtu/commit/b1a03123fb86272a65bf455dea1efeb9fbd9e697) |
+| 24B032010 | OpenAI Codex | Updated the Flutter Material imports after the mobile CI job failed. | Flutter analysis and all 25 mobile tests passed on the fix. The backend and frontend jobs also passed in the same run. [Flutter fix](https://github.com/Bekzhanym/bis-kbtu/commit/4da96a46fabbe40d7b84887b2310237f2cd46b0f) · [GitHub Actions run](https://github.com/Bekzhanym/bis-kbtu/actions/runs/47193863191) |
+| 24B032010 | OpenAI Codex | Edited the reports, captured demo screenshots and prepared the repository for submission, including the source and seed directories, configuration example and documentation. | Report evidence was matched to commits and CI results. Screenshots used demo data. The diagram sources and images were checked against the copies published in GitHub. The competitor comparison was checked against the providers' own descriptions. [Project overview](docs/project-overview.md) |
+
+## Gemini in the application
+
+Gemini answers the signed-in user's budget questions. The backend sends the question, the user's name and role, monthly family totals by category, category limits and up to 150 of that user's own expense entries. Each entry contains a date, category and amount. The context builder omits email addresses and transaction notes. The API tests capture the outgoing request with a stand-in for Gemini and check its format and budget context. A live reply requires a configured Gemini API key. [Context builder](src/backend/app/assistant.py) · [Gemini integration change](https://github.com/Bekzhanym/bis-kbtu/commit/71b835d53b3b3d0f58cb57375e787e1d8dad862a)

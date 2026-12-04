@@ -1,7 +1,7 @@
 # Авторизация: 10 требований
 
-Ответственный: 24B032028 (Almas861444). Код: `backend/app/core/security.py`, `backend/app/routers/auth.py`,
-`backend/app/deps.py`, на клиенте `frontend/src/api/client.ts`.
+Ответственный: 24B032028 (Almas861444). Код: `src/backend/app/core/security.py`, `src/backend/app/routers/auth.py`,
+`src/backend/app/deps.py`, на клиенте `src/frontend/src/api/client.ts`.
 
 | № | Требование | Как выполнено | Проверка |
 |---|---|---|---|

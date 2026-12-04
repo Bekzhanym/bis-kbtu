@@ -1,0 +1,32 @@
+digraph UC {
+  rankdir=LR; splines=true; nodesep=0.25; ranksep=1.1;
+  graph [fontname="Helvetica", fontsize=12, label="Family Budget Tracker: use-case diagram", labelloc=t, fontsize=16];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", color="#555555", arrowhead=none];
+  member [label="Family member", shape=box, style="rounded,filled", fillcolor="#E8F0FE"];
+  admin  [label="Admin", shape=box, style="rounded,filled", fillcolor="#E8F0FE"];
+  tg     [label="Telegram bot\n(external system)", shape=box, style="rounded,filled", fillcolor="#FFF4DC"];
+  ai     [label="Gemini API\n(external system)", shape=box, style="rounded,filled", fillcolor="#FFF4DC"];
+  subgraph cluster_sys { label="Family Budget Tracker"; style="rounded"; color="#1F3B73"; fontsize=13;
+    node [shape=ellipse, style=filled, fillcolor="#FFFFFF"];
+    uc1 [label="Register / log in"];
+    uc2 [label="Add, edit, delete expense"];
+    uc3 [label="Split expense"];
+    uc4 [label="Search, filter, sort expenses"];
+    uc5 [label="View monthly report\nand compare months"];
+    uc6 [label="Set personal limit"];
+    uc7 [label="Set recurring payment"];
+    uc8 [label="Import Kaspi PDF statement"];
+    uc9 [label="Ask a budget question\n(preset or custom)"];
+    uc10 [label="Get limit alerts and\n/week /month /limits reports"];
+    alerts [label="Read payment notifications\nand set reminder timing"];
+    uc11 [label="Manage categories"];
+    uc12 [label="Set family limits"];
+    uc13 [label="Change member roles"];
+    uc14 [label="See all family expenses"];
+  }
+  member -> {uc1 uc2 uc3 uc4 uc5 uc6 uc7 alerts uc8 uc9 uc10};
+  admin -> {uc11 uc12 uc13 uc14};
+  admin -> member [arrowhead=empty, style=solid, label=" is a", fontsize=10, fontname="Helvetica", constraint=false];
+  uc10 -> tg; uc9 -> ai;
+}
