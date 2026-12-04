@@ -68,6 +68,13 @@ curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setMyCommands" -H "Content
 
 Без токена бот просто выключен, остальное приложение работает как обычно.
 
+## Регулярные платежи, уведомления и тема
+Подробности: [docs/week14.md](docs/week14.md).
+- Регулярные платежи (подписки, аренда, интернет) создаются сами в нужный день. Их можно изменить, поставить на паузу, у каждого видна дата следующего списания.
+- Колокольчик в шапке сообщает, когда платёж добавлен, и напоминает за несколько дней. Настройки: Профиль → «Уведомления о платежах». При подключённом Telegram сообщения приходят и в бота.
+- Backend сам проверяет платежи раз в 15 минут: `RECURRING_CHECK_SECONDS` (по умолчанию 900, `0` выключает проверку; при запросах с сайта платежи всё равно создаются).
+- Тёмная и светлая тема: кнопка 🌙 / ☀️ в шапке.
+
 ## ИИ-помощник
 Вкладка «Помощник» использует Gemini (`gemini-3.5-flash`). Можно ввести свой вопрос или нажать на готовый: 16 вопросов о семейном бюджете, лимитах, личных расходах и сравнении месяцев доступны на русском, казахском и английском.
 
@@ -91,6 +98,7 @@ curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setMyCommands" -H "Content
 - `GET/POST /api/transactions`, `POST /api/transactions/split` (атомарно), `PATCH/DELETE /api/transactions/{id}`
 - `GET /api/transactions?min_amount=&max_amount=&category_id=&month=`: фильтры
 - `GET /api/reports/monthly?month=2026-10-01`, `GET /api/reports/compare?month=2026-10-01[&with=2026-09-01]`: сравнение с прошлым месяцем
+- `GET/POST/PATCH/DELETE /api/recurring`: регулярные платежи; `GET /api/notifications`, `GET/PUT /api/notifications/settings`, `POST /api/notifications/read-all`, `POST /api/notifications/{id}/read`, `DELETE /api/notifications`
 - `GET/POST/PATCH /api/categories` (изменение: только админ), `GET/POST/PATCH/DELETE /api/budgets` (админ), `GET /api/users`, `PATCH /api/users/{id}/role` (админ)
 
 ## Команда

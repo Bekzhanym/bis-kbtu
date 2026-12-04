@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { ToastProvider } from './components/Feedback'
 import { I18nProvider } from './lib/i18n'
+import { ThemeProvider } from './lib/theme'
 import { Layout } from './components/Layout'
 import { GuestOnly, RequireAuth } from './components/RequireAuth'
 import { AdminPage } from './pages/AdminPage'
@@ -15,6 +16,7 @@ import { TransactionsPage } from './pages/TransactionsPage'
 
 export default function App() {
   return (
+    <ThemeProvider>
     <I18nProvider>
     <AuthProvider>
       <ToastProvider>
@@ -36,5 +38,6 @@ export default function App() {
       </ToastProvider>
     </AuthProvider>
     </I18nProvider>
+    </ThemeProvider>
   )
 }

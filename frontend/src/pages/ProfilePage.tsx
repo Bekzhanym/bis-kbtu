@@ -3,6 +3,7 @@ import { useI18n } from '../lib/i18n'
 import { api, tokenStore } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { Alert, Field } from '../components/Field'
+import { NotificationSettingsCard } from '../components/NotificationSettingsCard'
 import { TelegramCard } from '../components/TelegramCard'
 import { hasErrors, validatePasswordChange, validateProfile, type Errors } from '../lib/validation'
 
@@ -87,6 +88,8 @@ export function ProfilePage() {
           </Field>
           <button className="btn btn-primary">Изменить пароль</button>
         </form>
+
+        <NotificationSettingsCard />
 
         <TelegramCard />
       </div>

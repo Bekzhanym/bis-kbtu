@@ -5,6 +5,7 @@ import pytest
 
 _db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 os.environ["DATABASE_URL"] = f"sqlite:///{_db.name}"
+os.environ["RECURRING_CHECK_SECONDS"] = "0"  # no background loop in tests
 
 from fastapi.testclient import TestClient  # noqa: E402
 

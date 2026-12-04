@@ -17,3 +17,7 @@ TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
 
 # AI assistant (Gemini API). Without a key the assistant is switched off.
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
+# How often (seconds) the server creates due recurring payments and sends reminders by itself.
+# 0 switches the background loop off (tests do this; requests still create due payments).
+RECURRING_CHECK_SECONDS = int(os.getenv("RECURRING_CHECK_SECONDS", "900"))

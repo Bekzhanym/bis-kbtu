@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { LanguageSwitcher, useI18n } from '../lib/i18n'
+import { ThemeToggle } from '../lib/theme'
+import { NotificationBell } from './NotificationBell'
 
 export function Header() {
   const { user, logout } = useAuth()
@@ -13,8 +15,10 @@ export function Header() {
         </NavLink>
         <div className="user-box">
           <LanguageSwitcher />
+          <ThemeToggle />
           {user && (
             <>
+              <NotificationBell />
               <NavLink to="/profile" className="user-name">{user.full_name}</NavLink>
               <button className="topbar-btn" onClick={logout}>{t('header.logout')}</button>
             </>

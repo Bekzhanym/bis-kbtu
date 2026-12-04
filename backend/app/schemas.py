@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from datetime import date as date_type
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -260,6 +260,32 @@ class RecurringOut(BaseModel):
     day_of_month: int
     note: str | None
     is_active: bool
+    category_active: bool = True
+    charged_this_month: bool = False
+    next_payment_date: date | None = None  # None while the payment is paused
+
+
+# ---------- notifications about recurring payments ----------
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    notification_id: int
+    kind: str
+    name: str
+    amount: Decimal
+    event_date: date
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationList(BaseModel):
+    items: list[NotificationOut]
+    unread_count: int
+
+
+class NotificationSettingsIO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notify_charged: bool = True
+    remind_days: int = Field(default=1, ge=0, le=7)  # 0 = no reminders
 
 
 # ---------- bank statement import ----------

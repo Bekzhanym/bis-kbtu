@@ -101,6 +101,10 @@ export type Recurring = {
   day_of_month: number
   note: string | null
   is_active: boolean
+  category_active: boolean
+  charged_this_month: boolean
+  /** ISO date of the next charge; null while the payment is paused */
+  next_payment_date: string | null
 }
 export type RecurringInput = { category_id: number; amount: string; day_of_month: number; note: string | null }
 
@@ -114,3 +118,16 @@ export type ImportRow = {
   duplicate: boolean
 }
 export type ImportPreview = { rows: ImportRow[]; skipped_income: number }
+
+export type NotificationKind = 'payment_charged' | 'payment_upcoming' | 'payment_skipped'
+export type AppNotification = {
+  notification_id: number
+  kind: NotificationKind
+  name: string
+  amount: string
+  event_date: string
+  is_read: boolean
+  created_at: string
+}
+export type NotificationList = { items: AppNotification[]; unread_count: number }
+export type NotificationSettings = { notify_charged: boolean; remind_days: number }
