@@ -1,9 +1,19 @@
 // React side of i18n: provider, hook and the language switcher.
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { LANGS, getCurrentLang, ru, setCurrentLang, translate, type Key, type Lang } from './i18nCore'
+import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { LANGS, getCurrentLang, ru, setCurrentLang, translate, type Key, type Lang, type Vars } from './i18nCore'
 
-type I18n = { lang: Lang; setLang: (l: Lang) => void; t: (key: Key) => string }
-const I18nContext = createContext<I18n>({ lang: 'ru', setLang: () => {}, t: (k) => ru[k] })
+type T = (key: Key, vars?: Vars) => string
+/** Like t(), but values may be elements, e.g. tn('dash.overLimit', { cat: <b>Food</b> }). */
+type TN = (key: Key, vars: Record<string, ReactNode>) => ReactNode
+type I18n = { lang: Lang; setLang: (l: Lang) => void; t: T; tn: TN }
+
+function interleave(text: string, vars: Record<string, ReactNode>): ReactNode {
+  return text.split(/\{(\w+)\}/g).map((part, i) => <Fragment key={i}>{i % 2 ? vars[part] ?? `{${part}}` : part}</Fragment>)
+}
+
+const I18nContext = createContext<I18n>({
+  lang: 'ru', setLang: () => {}, t: (k, v) => translate('ru', k, v), tn: (k, v) => interleave(ru[k], v),
+})
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(getCurrentLang)
@@ -12,8 +22,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setCurrentLang(l)
     setLangState(l)
   }, [])
-  const t = useCallback((key: Key) => translate(lang, key), [lang])
-  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>
+  const t = useCallback<T>((key, vars) => translate(lang, key, vars), [lang])
+  const tn = useCallback<TN>((key, vars) => interleave(translate(lang, key), vars), [lang])
+  return <I18nContext.Provider value={{ lang, setLang, t, tn }}>{children}</I18nContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

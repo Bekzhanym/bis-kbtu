@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Category, TransactionInput } from '../api/types'
 import { kzt, today } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { normalizeAmount, validateAmount, validateCategoryId, validateDate, validateNote } from '../lib/validation'
 import { Alert, Field, MoneyInput } from './Field'
 
@@ -9,6 +10,7 @@ type Props = { categories: Category[]; onSubmit: (items: TransactionInput[]) => 
 
 /** One receipt split into several categories. Saved atomically: all rows or none. */
 export function SplitForm({ categories, onSubmit }: Props) {
+  const { t } = useI18n()
   const active = categories.filter((c) => c.is_active)
   const [rows, setRows] = useState<Row[]>([{ category_id: '', amount: '' }, { category_id: '', amount: '' }])
   const [date, setDate] = useState(today())
@@ -45,7 +47,7 @@ export function SplitForm({ categories, onSubmit }: Props) {
       setRows([{ category_id: '', amount: '' }, { category_id: '', amount: '' }])
       setNote('')
     } catch (err) {
-      setServerError((err as Error).message + '. Ни одна строка не сохранена.')
+      setServerError(`${(err as Error).message}. ${t('split.notSaved')}`)
     } finally {
       setSaving(false)
     }
@@ -56,37 +58,37 @@ export function SplitForm({ categories, onSubmit }: Props) {
       {serverError && <Alert>{serverError}</Alert>}
       {rows.map((r, i) => (
         <div className="split-row" key={i}>
-          <Field label={`Часть ${i + 1}: категория`} error={errors[`c${i}`]}>
+          <Field label={t('split.partCategory', { n: i + 1 })} error={errors[`c${i}`]}>
             <select value={r.category_id} onChange={(e) => update(i, 'category_id', e.target.value)}>
-              <option value="">— выберите —</option>
+              <option value="">{t('common.choose')}</option>
               {active.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
             </select>
           </Field>
-          <Field label="Сумма" error={errors[`a${i}`]}>
+          <Field label={t('common.amount')} error={errors[`a${i}`]}>
             <MoneyInput value={r.amount} onChange={(e) => update(i, 'amount', e.target.value)} />
           </Field>
           {rows.length > 2 && (
             <button type="button" className="btn btn-ghost btn-sm split-remove"
-              onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label="Удалить часть">✕</button>
+              onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t('split.removePart')}>✕</button>
           )}
         </div>
       ))}
       <div className="form-grid">
-        <Field label="Дата чека" error={errors.date}>
+        <Field label={t('split.date')} error={errors.date}>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Заметка" error={errors.note} className="span-2">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например, чек из супермаркета" />
+        <Field label={t('common.note')} error={errors.note} className="span-2">
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('split.notePlaceholder')} />
         </Field>
       </div>
       <div className="form-actions">
         {rows.length < 20 && (
           <button type="button" className="btn btn-ghost" onClick={() => setRows([...rows, { category_id: '', amount: '' }])}>
-            + Ещё часть
+            {t('split.addPart')}
           </button>
         )}
-        <span className="muted">Итого по чеку: <b>{kzt(total)}</b></span>
-        <button className="btn btn-primary" disabled={saving}>{saving ? 'Сохранение…' : 'Сохранить чек'}</button>
+        <span className="muted">{t('split.total')} <b>{kzt(total)}</b></span>
+        <button className="btn btn-primary" disabled={saving}>{saving ? t('common.saving') : t('split.save')}</button>
       </div>
     </form>
   )

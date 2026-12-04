@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Category, MonthlyReport, Transaction, TransactionInput } from '../api/types'
 import { today } from '../lib/format'
 import { checkBeforeSave, isFutureDate, type Warning } from '../lib/guards'
+import { useI18n } from '../lib/i18n'
 import { hasErrors, normalizeAmount, validateTransaction, type Errors } from '../lib/validation'
 import { Alert, Field, MoneyInput } from './Field'
 
@@ -17,7 +18,8 @@ type Props = {
   report?: MonthlyReport | null
 }
 
-export function TransactionForm({ categories, initial, submitLabel = 'Добавить расход', onSubmit, onCancel, existing, report }: Props) {
+export function TransactionForm({ categories, initial, submitLabel, onSubmit, onCancel, existing, report }: Props) {
+  const { t } = useI18n()
   const active = categories.filter((c) => c.is_active || c.category_id === initial?.category_id)
   const [form, setForm] = useState({
     category_id: String(initial?.category_id ?? ''),
@@ -49,7 +51,7 @@ export function TransactionForm({ categories, initial, submitLabel = 'Добав
     setServerError(null)
     const errs = validateTransaction(form)
     if (!errs.transaction_date && isFutureDate(form.transaction_date, today())) {
-      errs.transaction_date = 'Дата в будущем: расход ещё не случился'
+      errs.transaction_date = t('v.dateFuture')
     }
     setErrors(errs)
     if (hasErrors(errs)) return
@@ -79,29 +81,29 @@ export function TransactionForm({ categories, initial, submitLabel = 'Добав
   return (
     <form className="form-grid" onSubmit={submit} noValidate>
       {serverError && <Alert>{serverError}</Alert>}
-      <Field label="Категория" error={errors.category_id}>
+      <Field label={t('common.category')} error={errors.category_id}>
         <select value={form.category_id} onChange={set('category_id')}>
-          <option value="">— выберите —</option>
+          <option value="">{t('common.choose')}</option>
           {active.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
         </select>
       </Field>
-      <Field label="Сумма" error={errors.amount}>
+      <Field label={t('common.amount')} error={errors.amount}>
         <MoneyInput placeholder="6000" value={form.amount} onChange={set('amount')} />
       </Field>
-      <Field label="Дата" error={errors.transaction_date}>
+      <Field label={t('common.date')} error={errors.transaction_date}>
         <input type="date" max={today()} value={form.transaction_date} onChange={set('transaction_date')} />
       </Field>
-      <Field label="Заметка" error={errors.note} hint="Необязательно, видна только вам" className="span-2">
-        <input maxLength={220} placeholder="Например, продукты в Magnum" value={form.note} onChange={set('note')} />
+      <Field label={t('common.note')} error={errors.note} hint={t('tx.noteHint')} className="span-2">
+        <input maxLength={220} placeholder={t('tx.notePlaceholder')} value={form.note} onChange={set('note')} />
       </Field>
       {liveInfo.map((w) => <Alert kind="warning" key={w.text}>{w.text}</Alert>)}
-      {pending.map((w) => <Alert kind="warning" key={w.text}><b>Проверьте:</b> {w.text}</Alert>)}
+      {pending.map((w) => <Alert kind="warning" key={w.text}><b>{t('tx.check')}</b> {w.text}</Alert>)}
       <div className="form-actions">
         <button className="btn btn-primary" disabled={saving}>
-          {saving ? 'Сохранение…' : pending.length ? 'Да, всё верно, сохранить' : submitLabel}
+          {saving ? t('common.saving') : pending.length ? t('tx.confirmSave') : submitLabel ?? t('tx.addSubmit')}
         </button>
-        {pending.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => setPending([])}>Исправить</button>}
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>Отмена</button>}
+        {pending.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => setPending([])}>{t('tx.fix')}</button>}
+        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>}
       </div>
     </form>
   )

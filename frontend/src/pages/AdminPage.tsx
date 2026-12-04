@@ -25,9 +25,9 @@ export function AdminPage() {
         </div>
       </div>
       <div className="tabs">
-        <button className={tab === 'budgets' ? 'active' : ''} onClick={() => setTab('budgets')}>Лимиты</button>
-        <button className={tab === 'categories' ? 'active' : ''} onClick={() => setTab('categories')}>Категории</button>
-        <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>Пользователи</button>
+        <button className={tab === 'budgets' ? 'active' : ''} onClick={() => setTab('budgets')}>{t('admin.tabBudgets')}</button>
+        <button className={tab === 'categories' ? 'active' : ''} onClick={() => setTab('categories')}>{t('admin.tabCategories')}</button>
+        <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>{t('admin.tabUsers')}</button>
       </div>
       {tab === 'budgets' && <BudgetsTab />}
       {tab === 'categories' && <CategoriesTab />}
@@ -37,6 +37,7 @@ export function AdminPage() {
 }
 
 function BudgetsTab() {
+  const { t } = useI18n()
   const [month, setMonth] = useMonth()
   const budgets = useLoad(() => api.budgets(monthStart(month)), [month])
   const categories = useLoad(() => api.categories(), [])
@@ -57,7 +58,7 @@ function BudgetsTab() {
     try {
       await api.createBudget({ category_id: Number(form.category_id), month_start: monthStart(month), monthly_limit: normalizeAmount(form.monthly_limit) })
       setForm({ category_id: '', monthly_limit: '' })
-      setMsg({ kind: 'success', text: 'Лимит добавлен' })
+      setMsg({ kind: 'success', text: t('admin.limitAdded') })
       await budgets.reload()
     } catch (err) {
       setMsg({ kind: 'error', text: (err as Error).message })
@@ -71,7 +72,7 @@ function BudgetsTab() {
     try {
       await api.updateBudget(b.budget_id, normalizeAmount(editing.value))
       setEditing(null)
-      setMsg({ kind: 'success', text: 'Лимит обновлён' })
+      setMsg({ kind: 'success', text: t('admin.limitUpdated') })
       await budgets.reload()
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message })
@@ -79,7 +80,7 @@ function BudgetsTab() {
   }
 
   async function remove(b: Budget) {
-    if (!confirm(`Удалить лимит для «${b.category_name}»?`)) return
+    if (!confirm(t('admin.confirmDelete', { cat: b.category_name }))) return
     try {
       await api.deleteBudget(b.budget_id)
       await budgets.reload()
@@ -91,13 +92,13 @@ function BudgetsTab() {
   return (
     <section className="section">
       <div className="card-head">
-        <h2>Месячные лимиты</h2>
+        <h2>{t('admin.monthlyLimits')}</h2>
         <MonthPicker value={month} onChange={setMonth} />
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Категория</th><th className="num">Лимит</th><th /></tr></thead>
+          <thead><tr><th>{t('common.category')}</th><th className="num">{t('common.limit')}</th><th /></tr></thead>
           <tbody>
             {budgets.data?.map((b) => (
               <tr key={b.budget_id}>
@@ -113,34 +114,34 @@ function BudgetsTab() {
                   {editing?.id === b.budget_id ? (
                     <>
                       <button className="btn btn-primary btn-sm" onClick={() => saveEdit(b)}>OK</button>
-                      <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>Отмена</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>{t('common.cancel')}</button>
                     </>
                   ) : (
                     <>
-                      <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ id: b.budget_id, value: b.monthly_limit })}>Изменить</button>
-                      <button className="btn btn-danger btn-sm" onClick={() => remove(b)}>Удалить</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ id: b.budget_id, value: b.monthly_limit })}>{t('common.edit')}</button>
+                      <button className="btn btn-danger btn-sm" onClick={() => remove(b)}>{t('common.delete')}</button>
                     </>
                   )}
                 </td>
               </tr>
             ))}
-            {budgets.data?.length === 0 && <tr><td colSpan={3} className="muted center">На этот месяц лимитов нет</td></tr>}
+            {budgets.data?.length === 0 && <tr><td colSpan={3} className="muted center">{t('admin.noLimits')}</td></tr>}
           </tbody>
         </table>
       </div>
 
       {free.length > 0 && (
         <form className="form-grid top-gap" onSubmit={add} noValidate>
-          <Field label="Категория" error={errors.category_id}>
+          <Field label={t('common.category')} error={errors.category_id}>
             <select value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
-              <option value="">— выберите —</option>
+              <option value="">{t('common.choose')}</option>
               {free.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
             </select>
           </Field>
-          <Field label="Лимит в месяц" error={errors.monthly_limit}>
+          <Field label={t('admin.limitPerMonth')} error={errors.monthly_limit}>
             <MoneyInput value={form.monthly_limit} onChange={(e) => setForm({ ...form, monthly_limit: e.target.value })} />
           </Field>
-          <div className="form-actions"><button className="btn btn-primary">Добавить лимит</button></div>
+          <div className="form-actions"><button className="btn btn-primary">{t('admin.addLimit')}</button></div>
         </form>
       )}
     </section>
@@ -148,6 +149,7 @@ function BudgetsTab() {
 }
 
 function CategoriesTab() {
+  const { t } = useI18n()
   const categories = useLoad(() => api.categories(), [])
   const [form, setForm] = useState({ category_name: '', description: '' })
   const [errors, setErrors] = useState<Errors>({})
@@ -162,7 +164,7 @@ function CategoriesTab() {
     try {
       await api.createCategory({ category_name: form.category_name.trim(), description: form.description.trim() || null })
       setForm({ category_name: '', description: '' })
-      setMsg({ kind: 'success', text: 'Категория добавлена' })
+      setMsg({ kind: 'success', text: t('admin.categoryAdded') })
       await categories.reload()
     } catch (err) {
       setMsg({ kind: 'error', text: (err as Error).message })
@@ -180,20 +182,20 @@ function CategoriesTab() {
 
   return (
     <section className="section">
-      <h2>Категории расходов</h2>
-      <p className="muted small">Категории не удаляются, чтобы не терять историю: их можно отключить. В отключённую категорию нельзя добавить новый расход.</p>
+      <h2>{t('admin.categories')}</h2>
+      <p className="muted small">{t('admin.categoriesHelp')}</p>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Название</th><th>Описание</th><th>Статус</th><th /></tr></thead>
+          <thead><tr><th>{t('common.name')}</th><th>{t('common.description')}</th><th>{t('admin.status')}</th><th /></tr></thead>
           <tbody>
             {categories.data?.map((c) => (
               <tr key={c.category_id} className={c.is_active ? '' : 'row-muted'}>
                 <td>{c.category_name}</td>
                 <td className="muted">{c.description}</td>
-                <td>{c.is_active ? <span className="badge badge-ok">активна</span> : <span className="badge">отключена</span>}</td>
+                <td>{c.is_active ? <span className="badge badge-ok">{t('admin.active')}</span> : <span className="badge">{t('admin.inactive')}</span>}</td>
                 <td className="actions">
-                  <button className="btn btn-ghost btn-sm" onClick={() => toggle(c)}>{c.is_active ? 'Отключить' : 'Включить'}</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => toggle(c)}>{c.is_active ? t('admin.disable') : t('common.enable')}</button>
                 </td>
               </tr>
             ))}
@@ -201,19 +203,20 @@ function CategoriesTab() {
         </table>
       </div>
       <form className="form-grid top-gap" onSubmit={add} noValidate>
-        <Field label="Название" error={errors.category_name}>
+        <Field label={t('common.name')} error={errors.category_name}>
           <input value={form.category_name} onChange={(e) => setForm({ ...form, category_name: e.target.value })} />
         </Field>
-        <Field label="Описание" error={errors.description} className="span-2">
+        <Field label={t('common.description')} error={errors.description} className="span-2">
           <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
-        <div className="form-actions"><button className="btn btn-primary">Добавить категорию</button></div>
+        <div className="form-actions"><button className="btn btn-primary">{t('admin.addCategory')}</button></div>
       </form>
     </section>
   )
 }
 
 function UsersTab() {
+  const { t } = useI18n()
   const { user: me } = useAuth()
   const users = useLoad(() => api.users(), [])
   const [msg, setMsg] = useState<Msg>(null)
@@ -230,21 +233,21 @@ function UsersTab() {
 
   return (
     <section className="section">
-      <h2>Члены семьи</h2>
-      <p className="muted small">Email виден только администратору, для управления аккаунтами.</p>
+      <h2>{t('admin.members')}</h2>
+      <p className="muted small">{t('admin.membersHelp')}</p>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th /></tr></thead>
+          <thead><tr><th>{t('admin.colName')}</th><th>Email</th><th>{t('profile.role')}</th><th /></tr></thead>
           <tbody>
             {users.data?.map((u) => (
               <tr key={u.user_id}>
-                <td>{u.full_name}{u.user_id === me?.user_id && <span className="muted"> (вы)</span>}</td>
+                <td>{u.full_name}{u.user_id === me?.user_id && <span className="muted"> {t('admin.you')}</span>}</td>
                 <td className="muted">{u.email}</td>
-                <td><span className={`badge badge-${u.role}`}>{u.role === 'admin' ? 'админ' : 'участник'}</span></td>
+                <td><span className={`badge badge-${u.role}`}>{u.role === 'admin' ? t('role.admin') : t('role.member')}</span></td>
                 <td className="actions">
                   <button className="btn btn-ghost btn-sm" onClick={() => toggleRole(u.user_id, u.role)}>
-                    {u.role === 'admin' ? 'Сделать участником' : 'Сделать админом'}
+                    {u.role === 'admin' ? t('admin.makeMember') : t('admin.makeAdmin')}
                   </button>
                 </td>
               </tr>

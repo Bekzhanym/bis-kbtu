@@ -32,20 +32,20 @@ export function ReportPage() {
         <div className="content">
           <section className="section">
             <div className="card-head">
-              <h2>По категориям</h2>
+              <h2>{t('report.byCategory')}</h2>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 disabled={report.loading || r.month_start !== monthStart(month)}
                 onClick={() => downloadMonthlyReport(r)}
               >
-                Скачать CSV
+                {t('report.csv')}
               </button>
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Категория</th><th className="num">Потрачено</th><th className="num">Лимит</th><th className="num">Остаток</th><th>Использовано</th></tr>
+                  <tr><th>{t('common.category')}</th><th className="num">{t('common.spent')}</th><th className="num">{t('common.limit')}</th><th className="num">{t('common.remaining')}</th><th>{t('report.used')}</th></tr>
                 </thead>
                 <tbody>
                   {r.categories.map((c) => {
@@ -57,7 +57,7 @@ export function ReportPage() {
                         <td className="num">{kzt(c.monthly_limit)}</td>
                         <td className="num">{kzt(c.remaining)}</td>
                         <td>
-                          {pct === null ? <span className="badge">без лимита</span> : (
+                          {pct === null ? <span className="badge">{t('common.noLimit')}</span> : (
                             <div className="usage">
                               <div className="bar small-bar"><div className={`bar-fill ${c.over_limit ? 'bad' : pct > 80 ? 'warn' : ''}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
                               <span className={c.over_limit ? 'badge badge-bad' : 'badge badge-ok'}>{Math.round(pct)}%</span>
@@ -73,13 +73,13 @@ export function ReportPage() {
           </section>
 
           <section className="section">
-            <h2>Сравнение с прошлым месяцем</h2>
+            <h2>{t('report.compare')}</h2>
             {compare.error && <Alert>{compare.error}</Alert>}
-            {cmp && (cmp.categories.length === 0 ? <p className="muted">Нет расходов ни в этом, ни в прошлом месяце.</p> : (
+            {cmp && (cmp.categories.length === 0 ? <p className="muted">{t('report.compareEmpty')}</p> : (
               <div className="table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Категория</th><th className="num">{prevLabel}</th><th className="num">{monthLabel(month)}</th><th className="num">Изменение</th></tr>
+                    <tr><th>{t('common.category')}</th><th className="num">{prevLabel}</th><th className="num">{monthLabel(month)}</th><th className="num">{t('report.change')}</th></tr>
                   </thead>
                   <tbody>
                     {cmp.categories.map((c) => (
@@ -93,7 +93,7 @@ export function ReportPage() {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td>Всего</td>
+                      <td>{t('report.total')}</td>
                       <td className="num">{kzt(cmp.prev_total_spent)}</td>
                       <td className="num">{kzt(cmp.total_spent)}</td>
                       <td className="num"><Diff diff={cmp.diff} pct={cmp.diff_pct} /></td>
@@ -105,8 +105,8 @@ export function ReportPage() {
           </section>
 
           <section className="section">
-            <h2>По членам семьи</h2>
-            {r.members.length === 0 ? <p className="muted">В этом месяце расходов нет.</p> : (
+            <h2>{t('report.byMember')}</h2>
+            {r.members.length === 0 ? <p className="muted">{t('report.noExpenses')}</p> : (
               <ul className="list">
                 {r.members.map((m) => (
                   <li key={m.user_id}>
@@ -118,11 +118,11 @@ export function ReportPage() {
             )}
           </section>
         </div>
-        <ProgressPanel title="Итоги" sub="(за месяц)" rows={[
-          { label: 'Потрачено', value: kzt(r.total_spent) },
-          { label: 'Сумма лимитов', value: kzt(r.total_limit) },
-          { label: 'Превышений', value: String(r.categories.filter((c) => c.over_limit).length), bad: r.categories.some((c) => c.over_limit) },
-          { label: 'Остаток', value: kzt(Number(r.total_limit) - Number(r.total_spent)), strong: true, bad: Number(r.total_spent) > Number(r.total_limit) },
+        <ProgressPanel title={t('report.panel')} sub={t('common.perMonth')} rows={[
+          { label: t('common.spent'), value: kzt(r.total_spent) },
+          { label: t('common.limitSum'), value: kzt(r.total_limit) },
+          { label: t('report.overCount'), value: String(r.categories.filter((c) => c.over_limit).length), bad: r.categories.some((c) => c.over_limit) },
+          { label: t('common.remaining'), value: kzt(Number(r.total_limit) - Number(r.total_spent)), strong: true, bad: Number(r.total_spent) > Number(r.total_limit) },
         ]} />
         </div>
       )}
@@ -132,8 +132,9 @@ export function ReportPage() {
 
 /** Spending went up -> red, down -> green. */
 function Diff({ diff, pct }: { diff: string; pct: number | null }) {
+  const { t } = useI18n()
   const n = Number(diff)
-  if (n === 0) return <span className="muted">без изменений</span>
+  if (n === 0) return <span className="muted">{t('report.noChange')}</span>
   const sign = n > 0 ? '+' : '−'
   return (
     <span className={n > 0 ? 'diff-up' : 'diff-down'}>

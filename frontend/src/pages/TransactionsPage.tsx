@@ -11,7 +11,7 @@ import { KaspiImport } from '../components/KaspiImport'
 import { RecurringSection } from '../components/RecurringSection'
 import { SplitForm } from '../components/SplitForm'
 import { TransactionForm } from '../components/TransactionForm'
-import { SORT_LABELS, matchesSearch, sortTransactions, validateRange, type Sort } from '../lib/filters'
+import { SORTS, matchesSearch, sortKey, sortTransactions, validateRange, type Sort } from '../lib/filters'
 import { dateLabel, kzt, monthStart } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import { useMonth } from '../lib/useMonth'
@@ -34,8 +34,8 @@ export function TransactionsPage() {
   const [editing, setEditing] = useState<number | null>(null)
   const toast = useToast()
 
-  const minError = minAmount && validateAmount(minAmount) ? 'Введите положительное число' : undefined
-  const maxError = (maxAmount && validateAmount(maxAmount) ? 'Введите положительное число' : undefined)
+  const minError = minAmount && validateAmount(minAmount) ? t('v.positive') : undefined
+  const maxError = (maxAmount && validateAmount(maxAmount) ? t('v.positive') : undefined)
     ?? (!minError ? validateRange(normalizeAmount(minAmount), normalizeAmount(maxAmount)) : undefined)
   const min = minAmount && !minError ? normalizeAmount(minAmount) : undefined
   const max = maxAmount && !maxError ? normalizeAmount(maxAmount) : undefined
@@ -51,22 +51,22 @@ export function TransactionsPage() {
 
   // search and sort run in the browser on the loaded month
   const rows = useMemo(
-    () => sortTransactions((list.data ?? []).filter((t) => matchesSearch(t, search)), sort),
+    () => sortTransactions((list.data ?? []).filter((tx) => matchesSearch(tx, search)), sort),
     [list.data, search, sort],
   )
   const filtered = Boolean(categoryId || minAmount || maxAmount || search || sort !== 'date_desc')
   function resetFilters() {
     setCategoryId(''); setMinAmount(''); setMaxAmount(''); setSearch(''); setSort('date_desc')
   }
-  const total = rows.reduce((s, t) => s + Number(t.amount), 0)
+  const total = rows.reduce((s, tx) => s + Number(tx.amount), 0)
 
   // No "are you sure?" dialog: delete at once and offer "Undo" for 8 seconds instead
-  async function remove(t: Transaction) {
+  async function remove(tx: Transaction) {
     try {
-      await api.deleteTransaction(t.transaction_id)
-      toast(`Расход ${kzt(t.amount)} (${t.category_name}) удалён`, {
+      await api.deleteTransaction(tx.transaction_id)
+      toast(t('tx.deleted', { amount: kzt(tx.amount), cat: tx.category_name }), {
         ms: 8000,
-        action: { label: 'Отменить', onClick: () => void restore(t) },
+        action: { label: t('tx.undo'), onClick: () => void restore(tx) },
       })
       await list.reload()
     } catch (e) {
@@ -74,12 +74,12 @@ export function TransactionsPage() {
     }
   }
 
-  async function restore(t: Transaction) {
+  async function restore(tx: Transaction) {
     try {
       await api.createTransaction({
-        category_id: t.category_id, amount: t.amount, transaction_date: t.transaction_date, note: t.note,
+        category_id: tx.category_id, amount: tx.amount, transaction_date: tx.transaction_date, note: tx.note,
       })
-      toast('Расход восстановлен', { kind: 'info' })
+      toast(t('tx.restored'), { kind: 'info' })
       await list.reload()
     } catch (e) {
       toast((e as Error).message, { kind: 'error' })
@@ -94,35 +94,35 @@ export function TransactionsPage() {
           <p className="muted">{scope === 'mine' ? t('transactions.mine') : t('transactions.all')}</p>
         </div>
         <div className="row-gap">
-          <button className={`btn ${mode === 'add' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'add' ? 'none' : 'add')}>+ Расход</button>
-          <button className={`btn ${mode === 'split' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'split' ? 'none' : 'split')}>Разделить чек</button>
-          <button className={`btn ${mode === 'import' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'import' ? 'none' : 'import')}>Импорт из Kaspi</button>
+          <button className={`btn ${mode === 'add' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'add' ? 'none' : 'add')}>{t('tx.add')}</button>
+          <button className={`btn ${mode === 'split' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'split' ? 'none' : 'split')}>{t('tx.split')}</button>
+          <button className={`btn ${mode === 'import' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMode(mode === 'import' ? 'none' : 'import')}>{t('tx.import')}</button>
         </div>
       </div>
 
       {mode === 'add' && categories.data && (
         <section className="section">
-          <h2>Новый расход</h2>
+          <h2>{t('tx.newTitle')}</h2>
           <TransactionForm categories={categories.data} existing={list.data ?? []} onCancel={() => setMode('none')} onSubmit={async (d) => {
             await api.createTransaction(d)
-            toast('Расход сохранён')
+            toast(t('tx.saved'))
             await list.reload()
           }} />
         </section>
       )}
       {mode === 'import' && categories.data && (
         <section className="section">
-          <h2>Импорт выписки Kaspi Gold</h2>
+          <h2>{t('tx.importTitle')}</h2>
           <KaspiImport categories={categories.data} onDone={() => { setMode('none'); void list.reload() }} />
         </section>
       )}
       {mode === 'split' && categories.data && (
         <section className="section">
-          <h2>Разделить чек на категории</h2>
-          <p className="muted small">Все части сохраняются одной транзакцией: если одна не пройдёт проверку, не сохранится ни одна.</p>
+          <h2>{t('tx.splitTitle')}</h2>
+          <p className="muted small">{t('tx.splitHelp')}</p>
           <SplitForm categories={categories.data} onSubmit={async (items) => {
             await api.createSplit(items)
-            toast(`Чек сохранён: ${items.length} записи`)
+            toast(t('tx.splitSaved', { n: items.length }))
             setMode('none')
             await list.reload()
           }} />
@@ -132,35 +132,35 @@ export function TransactionsPage() {
       <section className="section">
         <div className="filters">
           <MonthPicker value={month} onChange={setMonth} />
-          <Field label="Категория">
+          <Field label={t('common.category')}>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Все</option>
+              <option value="">{t('tx.all')}</option>
               {categories.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
             </select>
           </Field>
-          <Field label="Сумма от" error={minError}>
+          <Field label={t('tx.min')} error={minError}>
             <MoneyInput placeholder="10000" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} />
           </Field>
-          <Field label="Сумма до" error={maxError}>
+          <Field label={t('tx.max')} error={maxError}>
             <MoneyInput placeholder="50000" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} />
           </Field>
-          <Field label="Поиск">
-            <input type="search" placeholder="Категория, заметка…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Field label={t('tx.search')}>
+            <input type="search" placeholder={t('tx.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </Field>
-          <Field label="Сортировка">
+          <Field label={t('tx.sort')}>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-              {Object.entries(SORT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {SORTS.map((s) => <option key={s} value={s}>{t(sortKey(s))}</option>)}
             </select>
           </Field>
           {isAdmin && (
-            <Field label="Показать">
+            <Field label={t('tx.show')}>
               <select value={scope} onChange={(e) => setScope(e.target.value as 'mine' | 'all')}>
-                <option value="mine">Мои</option>
-                <option value="all">Вся семья</option>
+                <option value="mine">{t('tx.scopeMine')}</option>
+                <option value="all">{t('tx.scopeAll')}</option>
               </select>
             </Field>
           )}
-          {filtered && <button className="btn btn-ghost" onClick={resetFilters}>Сбросить</button>}
+          {filtered && <button className="btn btn-ghost" onClick={resetFilters}>{t('tx.reset')}</button>}
         </div>
 
         {list.error && <Alert>{list.error}</Alert>}
@@ -168,40 +168,40 @@ export function TransactionsPage() {
           <table className="stack-mobile">
             <thead>
               <tr>
-                <th>Дата</th>
-                {scope === 'all' && <th>Кто</th>}
-                <th>Категория</th>
-                <th>Заметка</th>
-                <th className="num">Сумма</th>
+                <th>{t('common.date')}</th>
+                {scope === 'all' && <th>{t('tx.who')}</th>}
+                <th>{t('common.category')}</th>
+                <th>{t('common.note')}</th>
+                <th className="num">{t('common.amount')}</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => editing === t.transaction_id && categories.data ? (
-                <tr key={t.transaction_id}>
+              {rows.map((tx) => editing === tx.transaction_id && categories.data ? (
+                <tr key={tx.transaction_id}>
                   <td colSpan={scope === 'all' ? 6 : 5}>
-                    <TransactionForm categories={categories.data} existing={list.data ?? []} initial={t} submitLabel="Сохранить"
+                    <TransactionForm categories={categories.data} existing={list.data ?? []} initial={tx} submitLabel={t('common.save')}
                       onCancel={() => setEditing(null)}
                       onSubmit={async (d) => {
-                        await api.updateTransaction(t.transaction_id, d)
+                        await api.updateTransaction(tx.transaction_id, d)
                         setEditing(null)
-                        toast('Изменения сохранены')
+                        toast(t('tx.changesSaved'))
                         await list.reload()
                       }} />
                   </td>
                 </tr>
               ) : (
-                <tr key={t.transaction_id}>
-                  <td data-label="Дата">{dateLabel(t.transaction_date)}</td>
-                  {scope === 'all' && <td data-label="Кто">{t.user_full_name}</td>}
-                  <td data-label="Категория" className="cell-title"><span className="cat-icon" aria-hidden>{categoryIcon(t.category_name)}</span>{t.category_name}</td>
-                  <td data-label="Заметка" className={`muted ${t.is_mine && !t.note ? 'cell-empty' : ''}`}>{t.is_mine ? t.note ?? '' : '🔒'}</td>
-                  <td data-label="Сумма" className="num cell-amount">{kzt(t.amount)}</td>
+                <tr key={tx.transaction_id}>
+                  <td data-label={t('common.date')}>{dateLabel(tx.transaction_date)}</td>
+                  {scope === 'all' && <td data-label={t('tx.who')}>{tx.user_full_name}</td>}
+                  <td data-label={t('common.category')} className="cell-title"><span className="cat-icon" aria-hidden>{categoryIcon(tx.category_name)}</span>{tx.category_name}</td>
+                  <td data-label={t('common.note')} className={`muted ${tx.is_mine && !tx.note ? 'cell-empty' : ''}`}>{tx.is_mine ? tx.note ?? '' : '🔒'}</td>
+                  <td data-label={t('common.amount')} className="num cell-amount">{kzt(tx.amount)}</td>
                   <td className="actions">
-                    {t.is_mine && (
+                    {tx.is_mine && (
                       <>
-                        <button className="btn btn-ghost btn-sm" onClick={() => setEditing(t.transaction_id)}>Изменить</button>
-                        <button className="btn btn-danger btn-sm" onClick={() => remove(t)}>Удалить</button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => setEditing(tx.transaction_id)}>{t('common.edit')}</button>
+                        <button className="btn btn-danger btn-sm" onClick={() => remove(tx)}>{t('common.delete')}</button>
                       </>
                     )}
                   </td>
@@ -213,18 +213,18 @@ export function TransactionsPage() {
               {!list.loading && rows.length === 0 && (
                 <tr><td colSpan={6}>
                   {filtered ? (
-                    <EmptyState icon="🔍" title="Ничего не найдено" text="Попробуйте изменить или сбросить фильтры."
-                      action={<button className="btn btn-ghost btn-sm" onClick={resetFilters}>Сбросить фильтры</button>} />
+                    <EmptyState icon="🔍" title={t('tx.notFound')} text={t('tx.notFoundText')}
+                      action={<button className="btn btn-ghost btn-sm" onClick={resetFilters}>{t('tx.resetFilters')}</button>} />
                   ) : (
-                    <EmptyState icon="🧾" title="В этом месяце расходов нет" text="Добавьте первый расход, и он появится здесь."
-                      action={<button className="btn btn-primary btn-sm" onClick={() => setMode('add')}>+ Добавить расход</button>} />
+                    <EmptyState icon="🧾" title={t('tx.emptyTitle')} text={t('tx.emptyText')}
+                      action={<button className="btn btn-primary btn-sm" onClick={() => setMode('add')}>{t('tx.addFirst')}</button>} />
                   )}
                 </td></tr>
               )}
             </tbody>
             {rows.length > 0 && (
               <tfoot>
-                <tr><td colSpan={scope === 'all' ? 4 : 3}>Итого: {rows.length} записей</td><td className="num">{kzt(total)}</td><td /></tr>
+                <tr><td colSpan={scope === 'all' ? 4 : 3}>{t('tx.total', { n: rows.length })}</td><td className="num">{kzt(total)}</td><td /></tr>
               </tfoot>
             )}
           </table>

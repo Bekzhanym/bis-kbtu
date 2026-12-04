@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api/client'
+import { useI18n } from '../lib/i18n'
 import { useLoad } from '../lib/useLoad'
 import { Alert } from './Field'
 import { useToast } from './Feedback'
@@ -8,6 +9,7 @@ import { useToast } from './Feedback'
 export function TelegramCard() {
   const status = useLoad(() => api.telegramStatus(), [])
   const toast = useToast()
+  const { t } = useI18n()
   const [code, setCode] = useState<{ code: string; url: string | null } | null>(null)
   const s = status.data
 
@@ -24,7 +26,7 @@ export function TelegramCard() {
   async function sendExamples() {
     try {
       const res = await api.telegramTest()
-      toast(`Отправлено примеров: ${res.sent}. Проверьте Telegram.`)
+      toast(t('tg.sent', { n: res.sent }))
     } catch (e) {
       toast((e as Error).message, { kind: 'error' })
     }
@@ -33,34 +35,32 @@ export function TelegramCard() {
   async function disconnect() {
     await api.telegramUnlink()
     setCode(null)
-    toast('Telegram отключён', { kind: 'info' })
+    toast(t('tg.disconnected'), { kind: 'info' })
     await status.reload()
   }
 
   return (
     <section className="section form-stack">
-      <h2>Уведомления в Telegram</h2>
+      <h2>{t('tg.title')}</h2>
       <p className="muted small">
-        Бот напишет, когда по категории потрачено 80% лимита и когда лимит превышен.
-        Сообщения получают автор расхода и администраторы семьи. Бота можно добавить и в общий семейный чат:
-        отправьте там <code>/start КОД</code>.
+        {t('tg.help')} {t('tg.groupHint')} <code>/start {t('tg.code')}</code>.
       </p>
       {status.error && <Alert>{status.error}</Alert>}
-      {s && !s.enabled && <Alert kind="warning">Бот пока не настроен на сервере (нет TELEGRAM_BOT_TOKEN).</Alert>}
+      {s && !s.enabled && <Alert kind="warning">{t('tg.notConfigured')}</Alert>}
       {s?.enabled && (s.linked ? (
         <div className="row-gap">
-          <span className="badge badge-ok">Подключено</span>
-          <button className="btn btn-primary btn-sm" onClick={sendExamples}>Отправить примеры уведомлений</button>
-          <button className="btn btn-ghost btn-sm" onClick={disconnect}>Отключить</button>
+          <span className="badge badge-ok">{t('tg.connected')}</span>
+          <button className="btn btn-primary btn-sm" onClick={sendExamples}>{t('tg.sendExamples')}</button>
+          <button className="btn btn-ghost btn-sm" onClick={disconnect}>{t('tg.disconnect')}</button>
         </div>
       ) : (
         <>
-          <button className="btn btn-primary" onClick={connect}>Подключить Telegram</button>
+          <button className="btn btn-primary" onClick={connect}>{t('tg.connect')}</button>
           {code && (
             <div className="tg-steps">
-              <p>1. {code.url ? <a href={code.url} target="_blank" rel="noreferrer">Откройте бота</a> : 'Откройте бота'} и нажмите <b>Start</b>.</p>
-              <p className="muted small">Или отправьте боту{s.bot_username ? ` @${s.bot_username}` : ''}: <code>/start {code.code}</code> (код действует 10 минут)</p>
-              <p>2. <button className="link" onClick={() => void status.reload()}>Проверить подключение</button></p>
+              <p>1. {code.url ? <a href={code.url} target="_blank" rel="noreferrer">{t('tg.openBot')}</a> : t('tg.openBot')} {t('tg.pressStart')} <b>Start</b>.</p>
+              <p className="muted small">{t('tg.orSend')}{s.bot_username ? ` @${s.bot_username}` : ''}: <code>/start {code.code}</code> {t('tg.codeValid')}</p>
+              <p>2. <button className="link" onClick={() => void status.reload()}>{t('tg.check')}</button></p>
             </div>
           )}
         </>

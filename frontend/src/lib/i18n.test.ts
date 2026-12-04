@@ -15,3 +15,15 @@ describe('dictionaries are complete', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('placeholders', () => {
+  const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+  it.each(['kk', 'en'] as const)('%s keeps the same {placeholders} as ru', (lang) => {
+    const wrong = Object.entries(DICTS.ru).filter(([k, v]) => vars(DICTS[lang][k as keyof typeof DICTS.ru]!).join() !== vars(v).join())
+    expect(wrong.map(([k]) => k)).toEqual([])
+  })
+  it('fills values in', () => {
+    expect(translate('en', 'kaspi.importN', { n: 3 })).toBe('Import 3')
+    expect(translate('kk', 'v.maxLen', { max: 50 })).toBe('50 таңбадан аспауы керек')
+  })
+})

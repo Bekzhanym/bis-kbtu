@@ -1,7 +1,8 @@
 import type { MonthlyReport } from '../api/types'
+import { tt } from './i18nCore'
 
 export function monthlyReportCsv(report: MonthlyReport): string {
-  const header = 'Категория,Потрачено (₸),Лимит (₸),Остаток (₸)'
+  const header = tt('report.csvHeader')
   const rows = report.categories.map(({ category_name, spent, monthly_limit, remaining }) => {
     // Keep user-entered names from being interpreted as spreadsheet formulas.
     const name = /^[\s\p{Cf}]*[=+\-@]|^[\t\r\n]/u.test(category_name) ? `'${category_name}` : category_name

@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import type { Category, PersonalBudget } from '../api/types'
 import { categoryIcon } from '../lib/categories'
 import { kzt, monthStart } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { useLoad } from '../lib/useLoad'
 import { hasErrors, normalizeAmount, validateAmount, validateBudget, type Errors } from '../lib/validation'
 import { Field, MoneyInput } from './Field'
@@ -18,6 +19,7 @@ export function MyLimitsSection({ month, categories, onChanged }: {
 }) {
   const list = useLoad(() => api.myBudgets(monthStart(month)), [month])
   const toast = useToast()
+  const { t } = useI18n()
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
   const [open, setOpen] = useState(false)
@@ -47,7 +49,7 @@ export function MyLimitsSection({ month, categories, onChanged }: {
     const ok = await run(() => api.createMyBudget({
       category_id: Number(form.category_id), month_start: monthStart(month),
       monthly_limit: normalizeAmount(form.monthly_limit),
-    }), 'Личный лимит добавлен')
+    }), t('my.added'))
     if (ok) { setForm(EMPTY); setOpen(false) }
   }
 
@@ -55,50 +57,50 @@ export function MyLimitsSection({ month, categories, onChanged }: {
     if (!editing) return
     const err = validateAmount(editing.value)
     if (err) return toast(err, { kind: 'error' })
-    if (await run(() => api.updateMyBudget(b.personal_budget_id, normalizeAmount(editing.value)), 'Личный лимит обновлён')) {
+    if (await run(() => api.updateMyBudget(b.personal_budget_id, normalizeAmount(editing.value)), t('my.updated'))) {
       setEditing(null)
     }
   }
 
   function remove(b: PersonalBudget) {
-    if (!confirm(`Удалить ваш личный лимит для «${b.category_name}»?`)) return
-    void run(() => api.deleteMyBudget(b.personal_budget_id), 'Личный лимит удалён')
+    if (!confirm(t('my.confirmDelete', { cat: b.category_name }))) return
+    void run(() => api.deleteMyBudget(b.personal_budget_id), t('my.deleted'))
   }
 
   return (
     <section className="section">
       <div className="card-head">
-        <h2>Мои личные лимиты</h2>
+        <h2>{t('my.title')}</h2>
         {free.length > 0 && (
-          <button className={`btn btn-sm ${open ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setOpen(!open)}>+ Лимит</button>
+          <button className={`btn btn-sm ${open ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setOpen(!open)}>{t('my.add')}</button>
         )}
       </div>
       <p className="muted small">
-        Ваш собственный лимит на месяц: считаются только ваши расходы, и видите его только вы.
+        {t('my.help')}
       </p>
 
       {open && (
         <form className="form-grid" onSubmit={submit} noValidate>
-          <Field label="Категория" error={errors.category_id}>
+          <Field label={t('common.category')} error={errors.category_id}>
             <select value={form.category_id} onChange={(e) => { setForm({ ...form, category_id: e.target.value }); setErrors({ ...errors, category_id: '' }) }}>
-              <option value="">— выберите —</option>
+              <option value="">{t('common.choose')}</option>
               {free.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
             </select>
           </Field>
-          <Field label="Мой лимит в месяц" error={errors.monthly_limit}>
+          <Field label={t('my.limitLabel')} error={errors.monthly_limit}>
             <MoneyInput placeholder="30000" value={form.monthly_limit}
               onChange={(e) => { setForm({ ...form, monthly_limit: e.target.value }); setErrors({ ...errors, monthly_limit: '' }) }} />
           </Field>
           <div className="form-actions">
-            <button className="btn btn-primary">Сохранить</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Отмена</button>
+            <button className="btn btn-primary">{t('common.save')}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
           </div>
         </form>
       )}
 
       {!list.loading && rows.length === 0 && !open && (
-        <EmptyState icon="🎯" title="Личных лимитов на этот месяц нет"
-          text="Нажмите «+ Лимит», чтобы ограничить свои расходы по категории." />
+        <EmptyState icon="🎯" title={t('my.emptyTitle')}
+          text={t('my.emptyText')} />
       )}
 
       <div className="bars top-gap">
@@ -115,17 +117,17 @@ export function MyLimitsSection({ month, categories, onChanged }: {
                       onChange={(e) => setEditing({ id: b.personal_budget_id, value: e.target.value })}
                       onKeyDown={(e) => { if (e.key === 'Enter') void saveEdit(b); if (e.key === 'Escape') setEditing(null) }} />
                     <button className="btn btn-primary btn-sm" onClick={() => void saveEdit(b)}>OK</button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>Отмена</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>{t('common.cancel')}</button>
                   </span>
                 ) : (
                   <span className="muted">
-                    {kzt(b.spent)} из {kzt(b.monthly_limit)}
+                    {t('common.spentOf', { spent: kzt(b.spent), limit: kzt(b.monthly_limit) })}
                     {b.over_limit
-                      ? <> · <b className="text-bad">превышен на {kzt(-Number(b.remaining))}</b></>
-                      : <> · осталось {kzt(b.remaining)}</>}
+                      ? <> · <b className="text-bad">{t('common.overBy', { amount: kzt(-Number(b.remaining)) })}</b></>
+                      : <> · {t('common.left', { amount: kzt(b.remaining) })}</>}
                     {' '}
-                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ id: b.personal_budget_id, value: b.monthly_limit })}>Изменить</button>
-                    <button className="btn btn-danger btn-sm" onClick={() => remove(b)}>Удалить</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ id: b.personal_budget_id, value: b.monthly_limit })}>{t('common.edit')}</button>
+                    <button className="btn btn-danger btn-sm" onClick={() => remove(b)}>{t('common.delete')}</button>
                   </span>
                 )}
               </div>

@@ -1,4 +1,6 @@
 // Client-side validation: immediate feedback. The server re-checks everything.
+import { tt } from './i18nCore'
+
 export type Errors = Record<string, string>
 
 // local@domain.tld: no spaces, no dot at the start/end of a part, no ".." (the server rejects these)
@@ -22,23 +24,23 @@ function collect(entries: Record<string, string | undefined>): Errors {
 
 export function validateName(v: string, max = 100): string | undefined {
   const s = v.trim()
-  if (!s) return 'Обязательное поле'
-  if (charLength(s) > max) return `Не длиннее ${max} символов`
+  if (!s) return tt('v.required')
+  if (charLength(s) > max) return tt('v.maxLen', { max })
 }
 
 export function validateEmail(v: string): string | undefined {
   const s = v.trim()
-  if (!s) return 'Введите email'
-  if (s.length > 254) return 'Слишком длинный email'
-  if (!EMAIL_RE.test(s)) return 'Некорректный email'
+  if (!s) return tt('v.emailEmpty')
+  if (s.length > 254) return tt('v.emailLong')
+  if (!EMAIL_RE.test(s)) return tt('v.emailBad')
 }
 
 export function validatePassword(v: string): string | undefined {
-  if (!v) return 'Введите пароль'
-  if (v.length < 8) return 'Минимум 8 символов'
-  if (v.length > 128) return 'Не длиннее 128 символов'
+  if (!v) return tt('v.passwordEmpty')
+  if (v.length < 8) return tt('v.passwordShort')
+  if (v.length > 128) return tt('v.maxLen', { max: 128 })
   // \p{L}: any letter, including ё and Kazakh letters (ә, ң, ү…)
-  if (!/\p{L}/u.test(v) || !/\d/.test(v)) return 'Пароль должен содержать буквы и цифры'
+  if (!/\p{L}/u.test(v) || !/\d/.test(v)) return tt('v.passwordWeak')
 }
 
 /** Accepts "1500", "1500.5", "1 500,50", "1,500.50", "1.500,50". Returns the value the API expects. */
@@ -55,43 +57,43 @@ export function normalizeAmount(v: string): string {
 
 export function validateAmount(v: string): string | undefined {
   const s = normalizeAmount(v)
-  if (!s) return 'Введите сумму'
-  if (!/^-?\d+(\.\d+)?$/.test(s)) return 'Сумма должна быть числом'
+  if (!s) return tt('v.amountEmpty')
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return tt('v.amountNaN')
   const n = Number(s)
-  if (n <= 0) return 'Сумма должна быть больше 0'
-  if (!/^\d+(\.\d{1,2})?$/.test(s)) return 'Не больше 2 знаков после запятой'
-  if (n > MAX_MONEY) return 'Слишком большая сумма'
+  if (n <= 0) return tt('v.amountPositive')
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return tt('v.amountDecimals')
+  if (n > MAX_MONEY) return tt('v.amountBig')
 }
 
 export function validateDate(v: string): string | undefined {
-  if (!v) return 'Укажите дату'
+  if (!v) return tt('v.dateEmpty')
   const m = DATE_RE.exec(v)
-  if (!m) return 'Некорректная дата'
+  if (!m) return tt('v.dateBad')
   const [y, mo, d] = m.slice(1).map(Number)
   // new Date('2026-02-31') silently becomes 3 March, so compare the parts back
   const dt = new Date(Date.UTC(y, mo - 1, d))
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return 'Такой даты нет'
-  if (y < MIN_YEAR || y > MAX_YEAR) return `Год должен быть от ${MIN_YEAR} до ${MAX_YEAR}`
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return tt('v.dateMissing')
+  if (y < MIN_YEAR || y > MAX_YEAR) return tt('v.yearRange', { min: MIN_YEAR, max: MAX_YEAR })
 }
 
 export function validateMonth(v: string): string | undefined {
   const m = MONTH_RE.exec(v)
-  if (!m) return 'Выберите месяц'
+  if (!m) return tt('v.monthEmpty')
   const [y, mo] = m.slice(1).map(Number)
-  if (mo < 1 || mo > 12 || y < MIN_YEAR || y > MAX_YEAR) return 'Некорректный месяц'
+  if (mo < 1 || mo > 12 || y < MIN_YEAR || y > MAX_YEAR) return tt('v.monthBad')
 }
 
 export function validateNote(v: string, max = 200): string | undefined {
-  if (charLength(v.trim()) > max) return `Не длиннее ${max} символов`
+  if (charLength(v.trim()) > max) return tt('v.maxLen', { max })
 }
 
 export function validateCategoryId(v: string | number): string | undefined {
   const n = Number(v)
-  if (!Number.isInteger(n) || n <= 0) return 'Выберите категорию'
+  if (!Number.isInteger(n) || n <= 0) return tt('v.categoryEmpty')
 }
 
 export function validateLogin(f: { email: string; password: string }): Errors {
-  return collect({ email: validateEmail(f.email), password: f.password ? undefined : 'Введите пароль' })
+  return collect({ email: validateEmail(f.email), password: f.password ? undefined : tt('v.passwordEmpty') })
 }
 
 export function validateRegister(f: { full_name: string; email: string; password: string; confirm: string }): Errors {
@@ -99,7 +101,7 @@ export function validateRegister(f: { full_name: string; email: string; password
     full_name: validateName(f.full_name),
     email: validateEmail(f.email),
     password: validatePassword(f.password),
-    confirm: f.confirm === f.password ? undefined : 'Пароли не совпадают',
+    confirm: f.confirm === f.password ? undefined : tt('v.passwordsMismatch'),
   })
 }
 
@@ -130,15 +132,15 @@ export function validateProfile(f: { full_name: string; email: string }): Errors
 
 export function validatePasswordChange(f: { current: string; next: string; confirm: string }): Errors {
   return collect({
-    current: f.current ? undefined : 'Введите текущий пароль',
-    next: validatePassword(f.next) ?? (f.next === f.current ? 'Новый пароль совпадает со старым' : undefined),
-    confirm: f.confirm === f.next ? undefined : 'Пароли не совпадают',
+    current: f.current ? undefined : tt('v.currentPasswordEmpty'),
+    next: validatePassword(f.next) ?? (f.next === f.current ? tt('v.passwordSame') : undefined),
+    confirm: f.confirm === f.next ? undefined : tt('v.passwordsMismatch'),
   })
 }
 
 export function validateDayOfMonth(v: string): string | undefined {
   const n = Number(v)
-  if (!v || !Number.isInteger(n) || n < 1 || n > 28) return 'День от 1 до 28'
+  if (!v || !Number.isInteger(n) || n < 1 || n > 28) return tt('v.dayRange')
 }
 
 export function validateRecurring(f: { category_id: string; amount: string; day_of_month: string; note: string }): Errors {

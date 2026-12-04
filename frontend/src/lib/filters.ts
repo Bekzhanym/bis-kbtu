@@ -1,13 +1,10 @@
 import type { Transaction } from '../api/types'
+import { tt, type Key } from './i18nCore'
 
 export type Sort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
 
-export const SORT_LABELS: Record<Sort, string> = {
-  date_desc: 'Сначала новые',
-  date_asc: 'Сначала старые',
-  amount_desc: 'Сначала дорогие',
-  amount_asc: 'Сначала дешёвые',
-}
+export const SORTS: Sort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
+export const sortKey = (s: Sort): Key => `sort.${s}`
 
 /** Text search over what the user can see: category, member name and their own notes. */
 export function matchesSearch(t: Transaction, search: string): boolean {
@@ -33,7 +30,7 @@ export function sortTransactions(rows: Transaction[], sort: Sort): Transaction[]
 /** "От" must not be greater than "до". Returns an error message or undefined. */
 export function validateRange(min: string, max: string): string | undefined {
   if (!min || !max) return undefined
-  if (Number(min) > Number(max)) return '«От» больше, чем «до»'
+  if (Number(min) > Number(max)) return tt('v.range')
 }
 
 /** Daily totals for a month: index 0 = day 1. */

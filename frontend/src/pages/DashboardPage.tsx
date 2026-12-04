@@ -15,7 +15,7 @@ import { useMonth } from '../lib/useMonth'
 import { MyLimitsSection } from '../components/MyLimitsSection'
 
 export function DashboardPage() {
-  const { t } = useI18n()
+  const { t, tn } = useI18n()
   const { user } = useAuth()
   const toast = useToast()
   const [month, setMonth] = useMonth()
@@ -32,7 +32,7 @@ export function DashboardPage() {
   const peak = Math.max(...days, 1)
   const cmp = compare.data
   const cmpText = !cmp ? '—'
-    : cmp.diff_pct === null ? 'нет данных'
+    : cmp.diff_pct === null ? t('common.noData')
     : `${cmp.diff_pct > 0 ? '+' : ''}${cmp.diff_pct}%`
   // share of each category in the family total, largest first
   const shares = r && Number(r.total_spent) > 0
@@ -56,23 +56,23 @@ export function DashboardPage() {
           {report.error && <Alert>{report.error}</Alert>}
           {over.map((c) => (
             <Alert kind="warning" key={c.category_id}>
-              Лимит по категории <b>{c.category_name}</b> превышен на {kzt(-Number(c.remaining))}
+              {tn('dash.overLimit', { cat: <b>{c.category_name}</b>, amount: kzt(-Number(c.remaining)) })}
             </Alert>
           ))}
 
           {myOver.map((c) => (
             <Alert kind="warning" key={`my-${c.category_id}`}>
-              Ваш личный лимит по категории <b>{c.category_name}</b> превышен на {kzt(-Number(c.my_remaining))}
+              {tn('dash.myOverLimit', { cat: <b>{c.category_name}</b>, amount: kzt(-Number(c.my_remaining)) })}
             </Alert>
           ))}
 
           <section className="section">
-            <h2>Добавить расход</h2>
+            <h2>{t('tx.addSubmit')}</h2>
             {categories.data && (
               <TransactionForm categories={categories.data} existing={recent.data ?? []} report={r} onSubmit={async (data) => {
                 await api.createTransaction(data)
                 await Promise.all([report.reload(), recent.reload(), compare.reload()])
-                toast('Расход добавлен')
+                toast(t('dash.added'))
               }} />
             )}
           </section>
@@ -81,8 +81,8 @@ export function DashboardPage() {
           {r && (
             <section className="section">
               <div className="card-head">
-                <h2>Лимиты по категориям</h2>
-                <Link to={`/report?month=${month}`}>Полный отчёт</Link>
+                <h2>{t('dash.limits')}</h2>
+                <Link to={`/report?month=${month}`}>{t('dash.fullReport')}</Link>
               </div>
               <div className="bars">
                 {r.categories.map((c) => {
@@ -90,7 +90,7 @@ export function DashboardPage() {
                   return (
                     <div key={c.category_id}>
                       <div className="bar-label"><b><span className="cat-icon" aria-hidden>{categoryIcon(c.category_name)}</span>{c.category_name}</b>
-                        <span className="muted">{kzt(c.spent)} из {c.monthly_limit ? kzt(c.monthly_limit) : 'без лимита'}</span>
+                        <span className="muted">{t('common.spentOf', { spent: kzt(c.spent), limit: c.monthly_limit ? kzt(c.monthly_limit) : t('common.noLimit') })}</span>
                       </div>
                       <div className="bar"><div className={`bar-fill ${c.over_limit ? 'bad' : pct > 80 ? 'warn' : ''}`} style={{ width: `${pct}%` }} /></div>
                     </div>
@@ -106,8 +106,8 @@ export function DashboardPage() {
 
           {shares.length > 0 && (
             <section className="section">
-              <h2>Структура расходов семьи</h2>
-              <div className="share-bar" role="img" aria-label="Доли категорий в расходах">
+              <h2>{t('dash.structure')}</h2>
+              <div className="share-bar" role="img" aria-label={t('dash.structureAria')}>
                 {shares.map((c, i) => (
                   <div key={c.category_id} className={`share-${i % 5}`} style={{ width: `${c.pct}%` }} title={`${c.category_name}: ${Math.round(c.pct)}%`} />
                 ))}
@@ -121,8 +121,8 @@ export function DashboardPage() {
           )}
 
           <section className="section">
-            <h2>Мои расходы по дням</h2>
-            <div className="day-chart" role="img" aria-label={`Расходы по дням, ${monthLabel(month)}`}>
+            <h2>{t('dash.byDay')}</h2>
+            <div className="day-chart" role="img" aria-label={t('dash.byDayAria', { month: monthLabel(month) })}>
               {days.map((v, i) => (
                 <div key={i} className="day-col" title={`${i + 1}: ${kzt(v)}`}>
                   <div className="day-bar" style={{ height: `${(v / peak) * 100}%` }} />
@@ -134,35 +134,35 @@ export function DashboardPage() {
 
           <section className="section">
             <div className="card-head">
-              <h2>Мои расходы за месяц</h2>
-              <Link to={`/transactions?month=${month}`}>Все расходы</Link>
+              <h2>{t('dash.myMonth')}</h2>
+              <Link to={`/transactions?month=${month}`}>{t('dash.allExpenses')}</Link>
             </div>
             {recent.loading && !recent.data && <Skeleton rows={3} />}
             {recent.data?.length === 0 && (
-              <EmptyState icon="🧾" title="В этом месяце у вас пока нет расходов"
-                text="Добавьте расход в форме выше или посмотрите прошлые месяцы стрелками вверху страницы." />
+              <EmptyState icon="🧾" title={t('dash.emptyTitle')}
+                text={t('dash.emptyText')} />
             )}
             <ul className="list">
-              {recent.data?.slice(0, 6).map((t) => (
-                <li key={t.transaction_id}>
-                  <span className="cat-badge" aria-hidden>{categoryIcon(t.category_name)}</span>
+              {recent.data?.slice(0, 6).map((tx) => (
+                <li key={tx.transaction_id}>
+                  <span className="cat-badge" aria-hidden>{categoryIcon(tx.category_name)}</span>
                   <div className="grow">
-                    <b>{t.category_name}</b>
-                    <span className="muted small">{dateLabel(t.transaction_date)}{t.note ? ` · ${t.note}` : ''}</span>
+                    <b>{tx.category_name}</b>
+                    <span className="muted small">{dateLabel(tx.transaction_date)}{tx.note ? ` · ${tx.note}` : ''}</span>
                   </div>
-                  <span className="amount">{kzt(t.amount)}</span>
+                  <span className="amount">{kzt(tx.amount)}</span>
                 </li>
               ))}
             </ul>
           </section>
         </div>
 
-        <ProgressPanel title="Ваш бюджет" sub="(за месяц)" rows={[
-          { label: 'Потрачено семьёй', value: kzt(r?.total_spent) },
-          { label: 'Мои расходы', value: kzt(r?.my_spent) },
-          { label: 'Сумма лимитов', value: kzt(r?.total_limit) },
-          { label: 'К прошлому месяцу', value: cmpText, bad: (cmp?.diff_pct ?? 0) > 0 },
-          { label: 'Остаток', value: r ? kzt(remaining) : '—', strong: true, bad: remaining < 0 },
+        <ProgressPanel title={t('dash.panel')} sub={t('common.perMonth')} rows={[
+          { label: t('dash.familySpent'), value: kzt(r?.total_spent) },
+          { label: t('dash.mySpent'), value: kzt(r?.my_spent) },
+          { label: t('common.limitSum'), value: kzt(r?.total_limit) },
+          { label: t('dash.vsPrev'), value: cmpText, bad: (cmp?.diff_pct ?? 0) > 0 },
+          { label: t('common.remaining'), value: r ? kzt(remaining) : '—', strong: true, bad: remaining < 0 },
         ]} />
       </div>
     </>

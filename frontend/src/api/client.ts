@@ -1,6 +1,7 @@
 import type {
   Budget, Category, PersonalBudget, ImportPreview, MonthCompare, MonthlyReport, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
 } from './types'
+import { tt, type Key } from '../lib/i18nCore'
 
 const TOKEN_KEY = 'fbt_token'
 const REFRESH_KEY = 'fbt_refresh'
@@ -38,40 +39,41 @@ export class ApiError extends Error {
   }
 }
 
-// Server messages -> Russian UI text
-const MESSAGES: Record<string, string> = {
-  'Invalid email or password': 'Неверный email или пароль',
-  'Email already registered': 'Этот email уже зарегистрирован',
-  'Not authenticated': 'Сессия истекла, войдите снова',
-  'Admin role required': 'Нужны права администратора',
-  'Current password is incorrect': 'Текущий пароль неверный',
-  'Category does not exist or is inactive': 'Категория не существует или отключена',
-  'Category already exists': 'Такая категория уже есть',
-  'This category already has a limit for that month': 'Для этой категории уже есть лимит на этот месяц',
-  'You can only change your own expenses': 'Можно изменять только свои расходы',
-  'Only admins can see all family expenses': 'Все расходы семьи видит только администратор',
-  'The household must keep at least one admin': 'В семье должен остаться хотя бы один администратор',
-  'Database constraint violated': 'Данные нарушают ограничения базы данных',
-  'Invalid refresh token': 'Сессия истекла, войдите снова',
-  'Telegram bot is not configured': 'Telegram-бот ещё не настроен на сервере',
-  'Telegram is not linked': 'Сначала подключите Telegram',
-  'Not a PDF file': 'Это не PDF-файл',
-  'AI assistant is not configured': 'ИИ-помощник ещё не настроен на сервере (нет ANTHROPIC_API_KEY)',
-  'AI assistant is temporarily unavailable': 'ИИ-помощник временно недоступен, попробуйте позже',
-  'Too many questions, try again later': 'Слишком много вопросов, попробуйте через час',
-  'Could not read the PDF': 'Не получилось прочитать PDF',
-  'File is larger than 5 MB': 'Файл больше 5 МБ',
-  'No Kaspi expenses found in this file': 'В файле не найдено расходов Kaspi. Это выписка Kaspi Gold?',
-  'Value error, Expense date cannot be in the future': 'Дата расхода не может быть в будущем',
-  'Value error, Password must contain letters and digits': 'Пароль должен содержать буквы и цифры',
-  'You already have a personal limit for this category and month': 'У вас уже есть личный лимит на эту категорию в этом месяце',
-  'Personal limit not found': 'Личный лимит не найден',
+// Server messages -> translated UI text
+const MESSAGES: Record<string, Key> = {
+  'Invalid email or password': 'err.badLogin',
+  'Email already registered': 'err.emailTaken',
+  'Not authenticated': 'err.session',
+  'Admin role required': 'err.adminOnly',
+  'Current password is incorrect': 'err.wrongPassword',
+  'Category does not exist or is inactive': 'err.categoryInactive',
+  'Category already exists': 'err.categoryExists',
+  'This category already has a limit for that month': 'err.limitExists',
+  'You can only change your own expenses': 'err.ownOnly',
+  'Only admins can see all family expenses': 'err.allAdminOnly',
+  'The household must keep at least one admin': 'err.lastAdmin',
+  'Database constraint violated': 'err.constraint',
+  'Invalid refresh token': 'err.session',
+  'Telegram bot is not configured': 'err.tgNotConfigured',
+  'Telegram is not linked': 'err.tgNotLinked',
+  'Not a PDF file': 'err.notPdf',
+  'AI assistant is not configured': 'err.aiNotConfigured',
+  'AI assistant is temporarily unavailable': 'err.aiUnavailable',
+  'Too many questions, try again later': 'err.aiRate',
+  'Could not read the PDF': 'err.pdfUnreadable',
+  'File is larger than 5 MB': 'err.fileTooBig',
+  'No Kaspi expenses found in this file': 'err.noKaspi',
+  'Value error, Expense date cannot be in the future': 'err.futureDate',
+  'Value error, Password must contain letters and digits': 'v.passwordWeak',
+  'You already have a personal limit for this category and month': 'err.myLimitExists',
+  'Personal limit not found': 'err.myLimitMissing',
 }
+const known = (msg: string): string | undefined => (MESSAGES[msg] ? tt(MESSAGES[msg]) : undefined)
 
 function messageFrom(detail: unknown, fallback: string): string {
-  if (typeof detail === 'string') return MESSAGES[detail] ?? detail
+  if (typeof detail === 'string') return known(detail) ?? detail
   if (Array.isArray(detail)) {
-    return detail.map((d) => MESSAGES[d.msg] ?? `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`).join('; ')
+    return detail.map((d) => known(d.msg) ?? `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`).join('; ')
   }
   return fallback
 }
@@ -117,7 +119,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
   try {
     res = await fetch(url, { method, headers, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) })
   } catch {
-    throw new ApiError(0, 'Сервер недоступен. Запущен ли backend?')
+    throw new ApiError(0, tt('err.offline'))
   }
 
   if (res.status === 401 && token) {
@@ -128,7 +130,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    const fallback = res.status >= 500 || res.status === 502 ? 'Сервер недоступен. Запущен ли backend?' : res.statusText
+    const fallback = res.status >= 500 || res.status === 502 ? tt('err.offline') : res.statusText
     throw new ApiError(res.status, messageFrom(data.detail, fallback))
   }
   if (res.status === 204) return undefined as T

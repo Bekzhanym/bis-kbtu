@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { useI18n } from '../lib/i18n'
 
 // ---------- toasts: short messages in the corner instead of alerts above the page ----------
 type ToastKind = 'success' | 'error' | 'info'
@@ -11,6 +12,7 @@ const ToastContext = createContext<ShowToast>(() => {})
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const nextId = useRef(1)
+  const { t: tr } = useI18n()
 
   const close = useCallback((id: number) => setToasts((all) => all.filter((t) => t.id !== id)), [])
 
@@ -30,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.action && (
               <button className="toast-action" onClick={() => { t.action!.onClick(); close(t.id) }}>{t.action.label}</button>
             )}
-            <button className="toast-close" aria-label="Закрыть" onClick={() => close(t.id)}>×</button>
+            <button className="toast-close" aria-label={tr('common.close')} onClick={() => close(t.id)}>×</button>
           </div>
         ))}
       </div>
@@ -43,8 +45,9 @@ export const useToast = () => useContext(ToastContext)
 
 // ---------- loading placeholders ----------
 export function Skeleton({ rows = 3, height = 18 }: { rows?: number; height?: number }) {
+  const { t } = useI18n()
   return (
-    <div className="skeleton-group" aria-busy="true" aria-label="Загрузка">
+    <div className="skeleton-group" aria-busy="true" aria-label={t('common.loading')}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="skeleton" style={{ height, width: `${92 - i * 14}%` }} />
       ))}
