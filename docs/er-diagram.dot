@@ -1,0 +1,31 @@
+digraph ER {
+  rankdir=LR; graph [dpi=180, fontname="Helvetica", label="PK = primary key     FK = foreign key", labelloc=t, fontsize=16, nodesep=0.4, ranksep=0.9];
+  node [shape=plain, fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10, color="#1F3B73", arrowhead=crow, arrowtail=tee, dir=both];
+  users [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>USERS</b></font></td></tr>
+   <tr><td align="left"><b>user_id</b> INT PK</td></tr><tr><td align="left">full_name VARCHAR(100)</td></tr><tr><td align="left">email VARCHAR(254) UNIQUE</td></tr><tr><td align="left">role: admin | member</td></tr></table>>];
+  creds [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>CREDENTIALS</b></font></td></tr>
+   <tr><td align="left"><b>user_id</b> INT PK, FK</td></tr><tr><td align="left">password_hash (PBKDF2)</td></tr><tr><td align="left">created_at</td></tr></table>>];
+  cats [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>CATEGORIES</b></font></td></tr>
+   <tr><td align="left"><b>category_id</b> INT PK</td></tr><tr><td align="left">category_name UNIQUE</td></tr><tr><td align="left">description</td></tr><tr><td align="left">is_active BOOLEAN</td></tr></table>>];
+  tx [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>TRANSACTIONS</b></font></td></tr>
+   <tr><td align="left"><b>transaction_id</b> INT PK</td></tr><tr><td align="left">user_id FK</td></tr><tr><td align="left">category_id FK</td></tr><tr><td align="left">amount DECIMAL(12,2) &gt; 0</td></tr><tr><td align="left">transaction_date DATE</td></tr><tr><td align="left">note</td></tr></table>>];
+  bud [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>BUDGETS</b> (family limit)</font></td></tr>
+   <tr><td align="left"><b>budget_id</b> INT PK</td></tr><tr><td align="left">category_id FK</td></tr><tr><td align="left">month_start DATE</td></tr><tr><td align="left">monthly_limit DECIMAL &gt; 0</td></tr><tr><td align="left">UNIQUE(category_id, month_start)</td></tr></table>>];
+  pbud [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>PERSONAL_BUDGETS</b></font></td></tr>
+   <tr><td align="left"><b>personal_budget_id</b> INT PK</td></tr><tr><td align="left">user_id FK</td></tr><tr><td align="left">category_id FK</td></tr><tr><td align="left">month_start DATE</td></tr><tr><td align="left">monthly_limit DECIMAL &gt; 0</td></tr><tr><td align="left">UNIQUE(user_id, category_id, month_start)</td></tr></table>>];
+  rec [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>RECURRING_EXPENSES</b></font></td></tr>
+   <tr><td align="left"><b>recurring_id</b> INT PK</td></tr><tr><td align="left">user_id FK</td></tr><tr><td align="left">category_id FK</td></tr><tr><td align="left">amount, day_of_month 1..28</td></tr><tr><td align="left">is_active</td></tr></table>>];
+  run [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>RECURRING_RUNS</b></font></td></tr>
+   <tr><td align="left"><b>run_id</b> INT PK</td></tr><tr><td align="left">recurring_id FK</td></tr><tr><td align="left">transaction_id FK (nullable)</td></tr><tr><td align="left">UNIQUE(recurring_id, month_start)</td></tr></table>>];
+  tgl [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>TELEGRAM_LINKS</b></font></td></tr>
+   <tr><td align="left"><b>user_id</b> INT PK, FK</td></tr><tr><td align="left">chat_id UNIQUE</td></tr><tr><td align="left">linked_at</td></tr></table>>];
+  code [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td port="h" bgcolor="#1F3B73"><font color="white"><b>TELEGRAM_LINK_CODES</b></font></td></tr><tr><td align="left"><b>code</b> PK</td></tr><tr><td align="left">user_id FK</td></tr><tr><td align="left">expires_at</td></tr></table>>];
+  users:h -> code:h [label="1 : N"];
+  users:h -> creds:h [arrowhead=teeodot, label="1 : 0..1"];
+  users:h -> tx:h [label="1 : N"]; cats -> tx [label="1 : N"];
+  cats:h -> bud:h [label="1 : N"];
+  users:h -> pbud:h [label="1 : N"]; cats -> pbud [label="1 : N"];
+  users:h -> rec:h [label="1 : N"]; cats -> rec [label="1 : N"];
+  rec:h -> run:h [label="1 : N"]; tx -> run [arrowtail=teeodot, label="0..1 : N"];
+  users:h -> tgl:h [arrowhead=teeodot, label="1 : 0..1"];
+}
