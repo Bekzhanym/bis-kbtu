@@ -144,3 +144,36 @@ class RecurringRun(Base):
                                               nullable=False)
     month_start: Mapped[date] = mapped_column(Date, nullable=False)
     transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.transaction_id", ondelete="SET NULL"))
+
+
+class Notification(Base):
+    """In-app notification about a recurring payment. The text is built from these fields
+    (in the user's language on the website, in Russian in Telegram)."""
+    __tablename__ = "notifications"
+    __table_args__ = (
+        # one notification per event, e.g. "charged:7:2030-03": the same event is never announced twice
+        UniqueConstraint("user_id", "dedupe_key", name="uq_notifications_dedupe"),
+        CheckConstraint("kind IN ('payment_charged', 'payment_upcoming', 'payment_skipped')", name="ck_notifications_kind"),
+        Index("ix_notifications_user_read", "user_id", "is_read"),
+    )
+
+    notification_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", **FK), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    event_date: Mapped[date] = mapped_column(Date, nullable=False)
+    dedupe_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    telegram_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+
+class NotificationSettings(Base):
+    """Per-user choices for payment notifications. No row means the defaults."""
+    __tablename__ = "notification_settings"
+    __table_args__ = (CheckConstraint("remind_days BETWEEN 0 AND 7", name="ck_notification_remind_days"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", **FK), primary_key=True)
+    notify_charged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    remind_days: Mapped[int] = mapped_column(nullable=False, default=1)  # 0 = no reminders

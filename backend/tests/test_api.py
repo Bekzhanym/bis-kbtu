@@ -541,3 +541,166 @@ def test_statement_analysis_of_empty_text():
     from app.bank_analysis import analyze_statement
     a = analyze_statement("")
     assert a["outgoing"] == 0 and a["largest"] is None and a["people"] == []
+
+
+# ---------- recurring payments: notifications, reminders, settings ----------
+def _add_recurring(client, headers, day, **extra):
+    body = {"category_id": 3, "amount": "2990.00", "day_of_month": day, "note": "Netflix", **extra}
+    r = client.post("/api/recurring", json=body, headers=headers)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _notes_2030(client, headers):
+    """Notifications about the fake 2030 dates used in these tests (the real current month is ignored)."""
+    items = client.get("/api/notifications", headers=headers).json()["items"]
+    return [n for n in items if n["event_date"].startswith("2030")]
+
+
+def test_notifications_require_auth(client):
+    assert client.get("/api/notifications").status_code == 401
+    assert client.get("/api/notifications/settings").status_code == 401
+
+
+def test_recurring_output_has_next_payment_date(client, member):
+    from datetime import date
+    rec = _add_recurring(client, member, 10)
+    assert date.fromisoformat(rec["next_payment_date"]) > date.today()
+    assert rec["charged_this_month"] == (10 <= date.today().day)
+    assert rec["category_active"] is True
+    paused = client.patch(f"/api/recurring/{rec['recurring_id']}", json={"is_active": False}, headers=member).json()
+    assert paused["next_payment_date"] is None
+
+
+def test_charge_creates_one_notification(client, member):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_due
+    _add_recurring(client, member, 28)
+    with SessionLocal() as db:
+        assert run_due(db, date(2030, 3, 28)) == 1
+        assert run_due(db, date(2030, 3, 29)) == 0  # already charged: no second notification
+    got = [(n["kind"], n["name"], n["amount"], n["event_date"], n["is_read"]) for n in _notes_2030(client, member)]
+    assert got == [("payment_charged", "Netflix", "2990.00", "2030-03-28", False)]
+
+
+def test_reminder_comes_once_before_the_payment(client, member):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_reminders
+    _add_recurring(client, member, 10)
+    with SessionLocal() as db:
+        assert run_reminders(db, date(2030, 3, 8)) == 0  # 2 days ahead, the default is 1 day
+        assert run_reminders(db, date(2030, 3, 9)) == 1
+        assert run_reminders(db, date(2030, 3, 9)) == 0  # not twice
+    got = [(n["kind"], n["event_date"]) for n in _notes_2030(client, member)]
+    assert got == [("payment_upcoming", "2030-03-10")]
+
+
+def test_reminder_works_across_month_end(client, member):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_reminders
+    _add_recurring(client, member, 1)
+    with SessionLocal() as db:
+        assert run_reminders(db, date(2030, 3, 31)) == 1
+    assert [n["event_date"] for n in _notes_2030(client, member)] == ["2030-04-01"]
+
+
+def test_notification_settings(client, member):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_due, run_reminders
+    url = "/api/notifications/settings"
+    assert client.get(url, headers=member).json() == {"notify_charged": True, "remind_days": 1}
+    for bad in ({"notify_charged": True, "remind_days": 8}, {"notify_charged": True, "remind_days": -1},
+                {"notify_charged": True, "remind_days": 1, "user_id": 1}):
+        assert client.put(url, json=bad, headers=member).status_code == 422
+    assert client.put(url, json={"notify_charged": False, "remind_days": 0}, headers=member).status_code == 200
+    assert client.get(url, headers=member).json() == {"notify_charged": False, "remind_days": 0}
+    _add_recurring(client, member, 10)
+    with SessionLocal() as db:
+        assert run_reminders(db, date(2030, 3, 9)) == 0  # reminders switched off
+        assert run_due(db, date(2030, 3, 10)) == 1       # the expense is still created
+    assert _notes_2030(client, member) == []             # but no notification about it
+
+
+def test_notifications_are_private_and_can_be_read(client, member, admin):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_due
+    _add_recurring(client, member, 28)
+    with SessionLocal() as db:
+        run_due(db, date(2030, 3, 28))
+    mine = client.get("/api/notifications", headers=member).json()
+    assert mine["unread_count"] >= 1
+    assert client.get("/api/notifications", headers=admin).json() == {"items": [], "unread_count": 0}
+    nid = mine["items"][0]["notification_id"]
+    assert client.post(f"/api/notifications/{nid}/read", headers=admin).status_code == 404
+    assert client.post(f"/api/notifications/{nid}/read", headers=member).status_code == 204
+    assert client.post("/api/notifications/read-all", headers=member).status_code == 204
+    assert client.get("/api/notifications", headers=member).json()["unread_count"] == 0
+    assert client.delete("/api/notifications", headers=member).status_code == 204
+    assert client.get("/api/notifications", headers=member).json()["items"] == []
+
+
+def test_disabled_category_gives_a_warning_instead_of_a_charge(client, member, admin):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_due
+    _add_recurring(client, member, 5)
+    client.patch("/api/categories/3", json={"is_active": False}, headers=admin)
+    rec = client.get("/api/recurring", headers=member).json()[0]
+    assert rec["category_active"] is False
+    with SessionLocal() as db:
+        assert run_due(db, date(2030, 3, 5)) == 0
+        assert run_due(db, date(2030, 3, 6)) == 0
+    assert [n["kind"] for n in _notes_2030(client, member)] == ["payment_skipped"]  # one warning per month
+
+
+def test_payment_notifications_go_to_telegram(client, member, tg):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import deliver_telegram, run_due
+    _connect(client, member, 4343)
+    _add_recurring(client, member, 28)
+    tg.clear()
+    with SessionLocal() as db:
+        run_due(db, date(2030, 3, 28))
+        assert deliver_telegram(db) >= 1
+        assert deliver_telegram(db) == 0  # every message is sent once
+    assert any(chat == 4343 and "Netflix" in text and "добавлен" in text for chat, text in tg)
+
+
+def test_unsent_telegram_message_waits_for_linking(client, member, tg):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import deliver_telegram, run_due
+    _add_recurring(client, member, 28)
+    with SessionLocal() as db:
+        run_due(db, date(2030, 3, 28))
+        assert deliver_telegram(db) == 0  # Telegram is not linked yet
+    assert tg == []
+    _connect(client, member, 5151)
+    tg.clear()
+    with SessionLocal() as db:
+        assert deliver_telegram(db) >= 1
+    assert tg and all(chat == 5151 for chat, _ in tg)
+
+
+def test_next_payment_date_helper():
+    from datetime import date
+
+    from app.recurring_dates import next_payment_date as nxt
+    assert nxt(15, date(2030, 3, 10), False) == date(2030, 3, 15)
+    assert nxt(15, date(2030, 3, 15), False) == date(2030, 4, 15)  # the day has come: next month
+    assert nxt(15, date(2030, 3, 10), True) == date(2030, 4, 15)
+    assert nxt(5, date(2030, 12, 20), True) == date(2031, 1, 5)

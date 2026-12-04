@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -5,12 +7,26 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.exc import IntegrityError
 
-from .core.config import CORS_ORIGINS
+from .core.config import CORS_ORIGINS, RECURRING_CHECK_SECONDS
 from .database import Base, SessionLocal, engine
+from .recurring import process_all
 from .routers import (
-    assistant, auth, bank_import, budgets, categories, personal_budgets, recurring, reports, telegram, transactions, users,
+    assistant, auth, bank_import, budgets, categories, notifications, personal_budgets, recurring, reports, telegram,
+    transactions, users,
 )
 from .seed import seed
+
+log = logging.getLogger(__name__)
+
+
+async def _recurring_loop() -> None:
+    """Creates due recurring payments, sends reminders and Telegram messages even when nobody is online."""
+    while True:
+        try:
+            await asyncio.to_thread(process_all)
+        except Exception:  # one failed pass must not stop the loop
+            log.exception("Recurring payments pass failed")
+        await asyncio.sleep(RECURRING_CHECK_SECONDS)
 
 
 @asynccontextmanager
@@ -23,7 +39,10 @@ async def lifespan(app: FastAPI):
             index.create(bind=engine, checkfirst=True)
     with SessionLocal() as db:
         seed(db)
+    loop = asyncio.create_task(_recurring_loop()) if RECURRING_CHECK_SECONDS > 0 else None
     yield
+    if loop:
+        loop.cancel()
 
 
 app = FastAPI(title="Family Budget Tracker API", version="1.0.0", lifespan=lifespan)
@@ -47,5 +66,6 @@ def health():
     return {"status": "ok"}
 
 
-for r in (auth, users, categories, transactions, budgets, personal_budgets, reports, telegram, recurring, bank_import, assistant):
+for r in (auth, users, categories, transactions, budgets, personal_budgets, reports, telegram, recurring, notifications,
+          bank_import, assistant):
     app.include_router(r.router)
