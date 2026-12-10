@@ -45,9 +45,14 @@ def update_category(category_id: int, data: schemas.CategoryUpdate,
         name = " ".join(fields["category_name"].split())
         if _name_taken(db, name, exclude_id=category_id):
             raise HTTPException(409, "Category already exists")
+        if name != cat.category_name:
+            cat.seed_origin = None
         cat.category_name = name
     if "description" in fields:
-        cat.description = fields["description"] or None
+        description = fields["description"] or None
+        if description != cat.description:
+            cat.seed_origin = None
+        cat.description = description
     if fields.get("is_active") is not None:
         # Deactivate instead of delete, so expense history stays intact
         cat.is_active = fields["is_active"]

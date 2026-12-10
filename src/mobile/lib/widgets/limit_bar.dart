@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
+
 import '../api/models.dart';
 import '../format.dart';
 import '../theme.dart';
@@ -16,9 +18,11 @@ class LimitBar extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Text('${categoryIcon(c.name)}  ', style: const TextStyle(fontSize: 18)),
-        Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-        Text('${kzt(c.spent)} из ${c.limit == null ? 'без лимита' : kzt(c.limit)}',
-            style: const TextStyle(color: muted, fontSize: 13)),
+        Expanded(child: Text(categoryLabel(c.categoryId, c.name, context.language, isSeed: c.isSeedCategory),
+            style: const TextStyle(fontWeight: FontWeight.w700))),
+        Flexible(flex: 2, child: Text(context.tr(c.limit == null ? Msg.noLimit : Msg.spentOf, {
+          'spent': kzt(c.spent, context.language), 'limit': kzt(c.limit, context.language),
+        }), textAlign: TextAlign.end, style: const TextStyle(color: muted, fontSize: 13))),
       ]),
       const SizedBox(height: 6),
       ClipRRect(

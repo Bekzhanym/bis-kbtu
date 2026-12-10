@@ -1,6 +1,17 @@
+import { finance } from './finance'
+import { management } from './management'
 // Russian is the source dictionary: every key lives here, kk and en must have the same keys.
 // {name} placeholders are filled in by t(key, { name }).
 export const ru = {
+  ...finance.ru,
+  ...management.ru,
+  'err.unexpected': 'Не удалось выполнить запрос. Попробуйте ещё раз.',
+  'err.invalid': 'Проверьте введённые данные.',
+  'err.missingRecord': 'Запись не найдена.',
+  'err.forbidden': 'У вас нет доступа к этому действию.',
+  'err.unavailable': 'Сервис временно недоступен. Попробуйте позже.',
+  'err.monthStart': 'Выберите первый день месяца.',
+  'err.minLen': 'Введите не меньше {min} символов.',
   'app.title': 'Семейный бюджет',
   'nav.home': 'Главная', 'nav.transactions': 'Расходы', 'nav.report': 'Отчёт', 'nav.assistant': 'Помощник', 'nav.admin': 'Управление', 'nav.profile': 'Профиль',
   'header.logout': 'Выйти', 'header.language': 'Язык',
@@ -44,7 +55,7 @@ export const ru = {
   'v.positive': 'Введите положительное число', 'v.range': '«От» больше, чем «до»',
 
   // server errors
-  'err.offline': 'Сервер недоступен. Запущен ли backend?',
+  'err.offline': 'Не удалось подключиться к серверу. Проверьте соединение и попробуйте ещё раз.',
   'err.badLogin': 'Неверный email или пароль', 'err.emailTaken': 'Этот email уже зарегистрирован',
   'err.session': 'Сессия истекла, войдите снова', 'err.adminOnly': 'Нужны права администратора',
   'err.wrongPassword': 'Текущий пароль неверный', 'err.categoryInactive': 'Категория не существует или отключена',
@@ -77,7 +88,7 @@ export const ru = {
   'badge.diary.title': 'Аккуратный учёт', 'badge.diary.desc': 'Вносите расходы в 5 разных дней месяца',
   'badge.streak.title': 'Серия', 'badge.streak.desc': '3 дня подряд с записями о расходах',
   'badge.inBudget.title': 'В рамках бюджета', 'badge.inBudget.desc': 'Ни одна категория не превысила лимит',
-  'badge.discipline.title': 'Железная дисциплина', 'badge.discipline.desc': 'Все категории потрачены не больше чем на 80%',
+  'badge.discipline.title': 'Железная дисциплина', 'badge.discipline.desc': 'В каждой категории использовано не больше 80% лимита',
   'badge.saver.title': 'Экономист', 'badge.saver.desc': 'Семья потратила на 10% меньше, чем в прошлом месяце',
   'badge.daysLeft': 'ещё {n} дн.', 'badge.streakNow': 'сейчас {n} из 3', 'badge.streakDays': '{n} дн. подряд',
   'badge.overCount': 'превышено: {n}', 'badge.noLimits': 'нет лимитов на месяц', 'badge.noPrev': 'нет данных за прошлый месяц',
@@ -184,6 +195,7 @@ export const ru = {
   'admin.addCategory': 'Добавить категорию', 'admin.members': 'Члены семьи',
   'admin.membersHelp': 'Email виден только администратору, для управления аккаунтами.', 'admin.colName': 'Имя', 'admin.you': '(вы)',
   'admin.makeMember': 'Сделать участником', 'admin.makeAdmin': 'Сделать админом',
+  'assistant.noAnswer': 'Помощник не смог ответить. Попробуйте задать вопрос иначе.',
   'assistant.intro': 'Помощник использует итоги семьи, лимиты по категориям и ваши расходы.',
   'assistant.suggestions': 'Готовые вопросы',
   'assistant.disabled': 'ИИ-помощник ещё не настроен на сервере: нужен GEMINI_API_KEY.',

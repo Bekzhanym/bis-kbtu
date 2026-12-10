@@ -1,5 +1,6 @@
 // Checks that run BEFORE saving, so the user notices a likely mistake while it is still cheap to fix.
 import type { MonthlyReport, Transaction, TransactionInput } from '../api/types'
+import { categoryLabel } from './categories'
 import { kzt } from './format'
 import { tt } from './i18nCore'
 
@@ -26,8 +27,8 @@ export function limitAfter(input: TransactionInput, report?: MonthlyReport | nul
   if (!c?.monthly_limit) return undefined
   const after = Number(c.spent) + Number(input.amount)
   const limit = Number(c.monthly_limit)
-  if (after > limit) return { kind: 'info', text: tt('guard.limitOver', { cat: c.category_name, amount: kzt(after - limit) }) }
-  if (after > limit * 0.8) return { kind: 'info', text: tt('guard.limitLeft', { cat: c.category_name, amount: kzt(limit - after) }) }
+  if (after > limit) return { kind: 'info', text: tt('guard.limitOver', { cat: categoryLabel(c), amount: kzt(after - limit) }) }
+  if (after > limit * 0.8) return { kind: 'info', text: tt('guard.limitLeft', { cat: categoryLabel(c), amount: kzt(limit - after) }) }
 }
 
 export function personalLimitAfter(input: TransactionInput, report?: MonthlyReport | null): Warning | undefined {
@@ -36,8 +37,8 @@ export function personalLimitAfter(input: TransactionInput, report?: MonthlyRepo
   if (!c?.my_limit) return undefined
   const after = Number(c.my_spent ?? 0) + Number(input.amount)
   const limit = Number(c.my_limit)
-  if (after > limit) return { kind: 'info', text: tt('guard.myLimitOver', { cat: c.category_name, amount: kzt(after - limit) }) }
-  if (after > limit * 0.8) return { kind: 'info', text: tt('guard.myLimitLeft', { cat: c.category_name, amount: kzt(limit - after) }) }
+  if (after > limit) return { kind: 'info', text: tt('guard.myLimitOver', { cat: categoryLabel(c), amount: kzt(after - limit) }) }
+  if (after > limit * 0.8) return { kind: 'info', text: tt('guard.myLimitLeft', { cat: categoryLabel(c), amount: kzt(limit - after) }) }
 }
 
 export function isFutureDate(date: string, todayIso: string): boolean {
@@ -51,7 +52,7 @@ export function checkBeforeSave(input: TransactionInput, ctx: {
   const out: Warning[] = []
   const existing = ctx.existing ?? []
   const dup = findDuplicate(input, existing, ctx.ignoreId)
-  if (dup) out.push({ kind: 'confirm', text: tt('guard.duplicate', { cat: dup.category_name, amount: kzt(dup.amount) }) })
+  if (dup) out.push({ kind: 'confirm', text: tt('guard.duplicate', { cat: categoryLabel(dup), amount: kzt(dup.amount) }) })
   if (isUnusuallyLarge(Number(input.amount), existing)) {
     out.push({ kind: 'confirm', text: tt('guard.large', { amount: kzt(input.amount) }) })
   }

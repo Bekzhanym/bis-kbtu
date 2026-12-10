@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { showText, type UiText } from '../lib/messages'
 import { useI18n } from '../lib/i18n'
 
 // ---------- toasts: short messages in the corner instead of alerts above the page ----------
 type ToastKind = 'success' | 'error' | 'info'
-type ToastAction = { label: string; onClick: () => void }
-type Toast = { id: number; kind: ToastKind; text: string; action?: ToastAction }
-type ShowToast = (text: string, opts?: { kind?: ToastKind; action?: ToastAction; ms?: number }) => void
+type ToastAction = { label: UiText; onClick: () => void }
+type Toast = { id: number; kind: ToastKind; text: UiText; action?: ToastAction }
+type ShowToast = (text: UiText, opts?: { kind?: ToastKind; action?: ToastAction; ms?: number }) => void
 
 const ToastContext = createContext<ShowToast>(() => {})
 
@@ -28,9 +29,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            <span>{t.text}</span>
+            <span>{showText(t.text)}</span>
             {t.action && (
-              <button className="toast-action" onClick={() => { t.action!.onClick(); close(t.id) }}>{t.action.label}</button>
+              <button className="toast-action" onClick={() => { t.action!.onClick(); close(t.id) }}>{showText(t.action.label)}</button>
             )}
             <button className="toast-close" aria-label={tr('common.close')} onClick={() => close(t.id)}>×</button>
           </div>

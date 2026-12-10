@@ -6,6 +6,7 @@ export type TokenResponse = { access_token: string; refresh_token: string; token
 export type Category = {
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   description: string | null
   is_active: boolean
 }
@@ -16,6 +17,7 @@ export type Transaction = {
   user_full_name: string
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   amount: string
   transaction_date: string
   note: string | null
@@ -33,6 +35,7 @@ export type Budget = {
   budget_id: number
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   month_start: string
   monthly_limit: string
 }
@@ -41,6 +44,7 @@ export type PersonalBudget = {
   personal_budget_id: number
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   month_start: string
   monthly_limit: string
   spent: string
@@ -51,6 +55,7 @@ export type PersonalBudget = {
 export type CategoryReport = {
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   monthly_limit: string | null
   spent: string
   remaining: string | null
@@ -75,6 +80,7 @@ export type MonthlyReport = {
 export type CategoryCompare = {
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   spent: string
   prev_spent: string
   diff: string
@@ -97,6 +103,7 @@ export type Recurring = {
   recurring_id: number
   category_id: number
   category_name: string
+  is_seed_category?: boolean
   amount: string
   day_of_month: number
   note: string | null

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Category, TransactionInput } from '../api/types'
+import { categoryLabel } from '../lib/categories'
+import { errorText, showText, type UiText } from '../lib/messages'
 import { kzt, today } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { normalizeAmount, validateAmount, validateCategoryId, validateDate, validateNote } from '../lib/validation'
@@ -15,8 +17,8 @@ export function SplitForm({ categories, onSubmit }: Props) {
   const [rows, setRows] = useState<Row[]>([{ category_id: '', amount: '' }, { category_id: '', amount: '' }])
   const [date, setDate] = useState(today())
   const [note, setNote] = useState('')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, UiText>>({})
+  const [serverError, setServerError] = useState<UiText | null>(null)
   const [saving, setSaving] = useState(false)
 
   const total = rows.reduce((s, r) => s + (validateAmount(r.amount) ? 0 : Number(normalizeAmount(r.amount))), 0)
@@ -25,7 +27,7 @@ export function SplitForm({ categories, onSubmit }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setServerError(null)
-    const errs: Record<string, string> = {}
+    const errs: Record<string, UiText> = {}
     rows.forEach((r, i) => {
       const c = validateCategoryId(r.category_id)
       const a = validateAmount(r.amount)
@@ -47,7 +49,7 @@ export function SplitForm({ categories, onSubmit }: Props) {
       setRows([{ category_id: '', amount: '' }, { category_id: '', amount: '' }])
       setNote('')
     } catch (err) {
-      setServerError(`${(err as Error).message}. ${t('split.notSaved')}`)
+      setServerError(errorText(err))
     } finally {
       setSaving(false)
     }
@@ -55,13 +57,13 @@ export function SplitForm({ categories, onSubmit }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="split-form">
-      {serverError && <Alert>{serverError}</Alert>}
+      {serverError && <Alert>{showText(serverError)}. {t('split.notSaved')}</Alert>}
       {rows.map((r, i) => (
         <div className="split-row" key={i}>
           <Field label={t('split.partCategory', { n: i + 1 })} error={errors[`c${i}`]}>
             <select value={r.category_id} onChange={(e) => update(i, 'category_id', e.target.value)}>
               <option value="">{t('common.choose')}</option>
-              {active.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+              {active.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
             </select>
           </Field>
           <Field label={t('common.amount')} error={errors[`a${i}`]}>

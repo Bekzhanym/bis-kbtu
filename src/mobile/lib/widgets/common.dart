@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
+
 import '../theme.dart';
+import '../api/api_client.dart';
 
 class ErrorBox extends StatelessWidget {
-  final String text;
+  final Object error;
   final VoidCallback? onRetry;
-  const ErrorBox(this.text, {super.key, this.onRetry});
+  const ErrorBox(this.error, {super.key, this.onRetry});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -14,8 +17,8 @@ class ErrorBox extends StatelessWidget {
         decoration: const BoxDecoration(
             color: Color(0xFFFDECEB), border: Border(left: BorderSide(color: danger, width: 6))),
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(color: danger, fontWeight: FontWeight.w600))),
-          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Повторить')),
+          Expanded(child: Text(errorText(error, context.language), style: const TextStyle(color: danger, fontWeight: FontWeight.w600))),
+          if (onRetry != null) TextButton(onPressed: onRetry, child: Text(context.tr(Msg.retry))),
         ]),
       );
 }

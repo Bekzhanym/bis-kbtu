@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { useI18n } from '../lib/i18n'
+import { errorText, msg } from '../lib/messages'
 import { useLoad } from '../lib/useLoad'
 import { Alert } from './Field'
 import { useToast } from './Feedback'
@@ -9,7 +10,7 @@ import { useToast } from './Feedback'
 export function TelegramCard() {
   const status = useLoad(() => api.telegramStatus(), [])
   const toast = useToast()
-  const { t } = useI18n()
+  const { t, tn } = useI18n()
   const [code, setCode] = useState<{ code: string; url: string | null } | null>(null)
   const s = status.data
 
@@ -19,32 +20,37 @@ export function TelegramCard() {
       setCode(res)
       if (res.url) window.open(res.url, '_blank', 'noopener')
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
     }
   }
 
   async function sendExamples() {
     try {
       const res = await api.telegramTest()
-      toast(t('tg.sent', { n: res.sent }))
+      toast(msg('tg.sent', { n: res.sent }))
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
     }
   }
 
   async function disconnect() {
-    await api.telegramUnlink()
-    setCode(null)
-    toast(t('tg.disconnected'), { kind: 'info' })
-    await status.reload()
+    try {
+      await api.telegramUnlink()
+      setCode(null)
+      toast(msg('tg.disconnected'), { kind: 'info' })
+      await status.reload()
+    } catch (e) {
+      toast(errorText(e), { kind: 'error' })
+    }
   }
 
   return (
     <section className="section form-stack">
       <h2>{t('tg.title')}</h2>
       <p className="muted small">
-        {t('tg.help')} {t('tg.groupHint')} <code>/start {t('tg.code')}</code>.
+        {t('tg.help')} {tn('tg.groupCommand', { command: <code>/start {t('tg.code')}</code> })}
       </p>
+      {!s && status.loading && <p className="muted small">{t('common.loading')}</p>}
       {status.error && <Alert>{status.error}</Alert>}
       {s && !s.enabled && <Alert kind="warning">{t('tg.notConfigured')}</Alert>}
       {s?.enabled && (s.linked ? (
@@ -58,8 +64,14 @@ export function TelegramCard() {
           <button className="btn btn-primary" onClick={connect}>{t('tg.connect')}</button>
           {code && (
             <div className="tg-steps">
-              <p>1. {code.url ? <a href={code.url} target="_blank" rel="noreferrer">{t('tg.openBot')}</a> : t('tg.openBot')} {t('tg.pressStart')} <b>Start</b>.</p>
-              <p className="muted small">{t('tg.orSend')}{s.bot_username ? ` @${s.bot_username}` : ''}: <code>/start {code.code}</code> {t('tg.codeValid')}</p>
+              <p>1. {tn('tg.startStep', {
+                openBot: code.url ? <a href={code.url} target="_blank" rel="noreferrer">{t('tg.openBot')}</a> : t('tg.openBot'),
+                start: <b>{t('tg.startButton')}</b>,
+              })}</p>
+              <p className="muted small">{tn('tg.codeStep', {
+                command: <code>/start {code.code}</code>,
+                username: s.bot_username ? ` (@${s.bot_username})` : '',
+              })}</p>
               <p>2. <button className="link" onClick={() => void status.reload()}>{t('tg.check')}</button></p>
             </div>
           )}

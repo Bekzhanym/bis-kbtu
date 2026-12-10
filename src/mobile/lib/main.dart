@@ -3,30 +3,45 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'api/api_client.dart';
 import 'auth.dart';
+import 'language.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('ru');
+  await initializeDateFormatting();
   final auth = AuthController(ApiClient());
-  runApp(FamilyBudgetApp(auth: auth));
+  runApp(FamilyBudgetApp(auth: auth, initialLanguage: await savedLanguage()));
   await auth.restore();
 }
 
-class FamilyBudgetApp extends StatelessWidget {
+class FamilyBudgetApp extends StatefulWidget {
   final AuthController auth;
-  const FamilyBudgetApp({super.key, required this.auth});
+  final String initialLanguage;
+  const FamilyBudgetApp({super.key, required this.auth, this.initialLanguage = 'ru'});
+
+  @override
+  State<FamilyBudgetApp> createState() => _FamilyBudgetAppState();
+}
+
+class _FamilyBudgetAppState extends State<FamilyBudgetApp> {
+  late String _language = widget.initialLanguage;
+
+  Future<void> _select(String next) async {
+    setState(() => _language = next);
+    await saveLanguage(next);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final auth = widget.auth;
+    return LanguageScope(select: _select, child: MaterialApp(
       title: 'Family Budget',
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
-      locale: const Locale('ru'),
-      supportedLocales: const [Locale('ru'), Locale('en')],
+      locale: Locale(_language),
+      supportedLocales: languageNames.keys.map((code) => Locale(code)),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: ListenableBuilder(
         listenable: auth,
@@ -35,6 +50,6 @@ class FamilyBudgetApp extends StatelessWidget {
           return auth.user == null ? LoginScreen(auth: auth) : HomeShell(auth: auth);
         },
       ),
-    );
+    ));
   }
 }

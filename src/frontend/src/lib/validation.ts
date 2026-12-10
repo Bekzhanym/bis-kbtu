@@ -1,7 +1,7 @@
 // Client-side validation: immediate feedback. The server re-checks everything.
-import { tt } from './i18nCore'
+import { msg, type UiText } from './messages'
 
-export type Errors = Record<string, string>
+export type Errors = Record<string, UiText>
 
 // local@domain.tld: no spaces, no dot at the start/end of a part, no ".." (the server rejects these)
 const EMAIL_RE = /^(?!\.)(?!.*\.\.)[^\s@]+(?<!\.)@(?!-)[^\s@.]+(\.[^\s@.]+)+$/
@@ -16,31 +16,31 @@ const charLength = (s: string) => [...s].length
 
 export const hasErrors = (e: Errors) => Object.keys(e).length > 0
 
-function collect(entries: Record<string, string | undefined>): Errors {
+function collect(entries: Record<string, UiText | undefined>): Errors {
   const out: Errors = {}
   for (const [k, v] of Object.entries(entries)) if (v) out[k] = v
   return out
 }
 
-export function validateName(v: string, max = 100): string | undefined {
+export function validateName(v: string, max = 100): UiText | undefined {
   const s = v.trim()
-  if (!s) return tt('v.required')
-  if (charLength(s) > max) return tt('v.maxLen', { max })
+  if (!s) return msg('v.required')
+  if (charLength(s) > max) return msg('v.maxLen', { max })
 }
 
-export function validateEmail(v: string): string | undefined {
+export function validateEmail(v: string): UiText | undefined {
   const s = v.trim()
-  if (!s) return tt('v.emailEmpty')
-  if (s.length > 254) return tt('v.emailLong')
-  if (!EMAIL_RE.test(s)) return tt('v.emailBad')
+  if (!s) return msg('v.emailEmpty')
+  if (s.length > 254) return msg('v.emailLong')
+  if (!EMAIL_RE.test(s)) return msg('v.emailBad')
 }
 
-export function validatePassword(v: string): string | undefined {
-  if (!v) return tt('v.passwordEmpty')
-  if (v.length < 8) return tt('v.passwordShort')
-  if (v.length > 128) return tt('v.maxLen', { max: 128 })
+export function validatePassword(v: string): UiText | undefined {
+  if (!v) return msg('v.passwordEmpty')
+  if (v.length < 8) return msg('v.passwordShort')
+  if (v.length > 128) return msg('v.maxLen', { max: 128 })
   // \p{L}: any letter, including ё and Kazakh letters (ә, ң, ү…)
-  if (!/\p{L}/u.test(v) || !/\d/.test(v)) return tt('v.passwordWeak')
+  if (!/\p{L}/u.test(v) || !/\d/.test(v)) return msg('v.passwordWeak')
 }
 
 /** Accepts "1500", "1500.5", "1 500,50", "1,500.50", "1.500,50". Returns the value the API expects. */
@@ -55,45 +55,45 @@ export function normalizeAmount(v: string): string {
   return s.replace(',', '.')
 }
 
-export function validateAmount(v: string): string | undefined {
+export function validateAmount(v: string): UiText | undefined {
   const s = normalizeAmount(v)
-  if (!s) return tt('v.amountEmpty')
-  if (!/^-?\d+(\.\d+)?$/.test(s)) return tt('v.amountNaN')
+  if (!s) return msg('v.amountEmpty')
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return msg('v.amountNaN')
   const n = Number(s)
-  if (n <= 0) return tt('v.amountPositive')
-  if (!/^\d+(\.\d{1,2})?$/.test(s)) return tt('v.amountDecimals')
-  if (n > MAX_MONEY) return tt('v.amountBig')
+  if (n <= 0) return msg('v.amountPositive')
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return msg('v.amountDecimals')
+  if (n > MAX_MONEY) return msg('v.amountBig')
 }
 
-export function validateDate(v: string): string | undefined {
-  if (!v) return tt('v.dateEmpty')
+export function validateDate(v: string): UiText | undefined {
+  if (!v) return msg('v.dateEmpty')
   const m = DATE_RE.exec(v)
-  if (!m) return tt('v.dateBad')
+  if (!m) return msg('v.dateBad')
   const [y, mo, d] = m.slice(1).map(Number)
   // new Date('2026-02-31') silently becomes 3 March, so compare the parts back
   const dt = new Date(Date.UTC(y, mo - 1, d))
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return tt('v.dateMissing')
-  if (y < MIN_YEAR || y > MAX_YEAR) return tt('v.yearRange', { min: MIN_YEAR, max: MAX_YEAR })
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return msg('v.dateMissing')
+  if (y < MIN_YEAR || y > MAX_YEAR) return msg('v.yearRange', { min: MIN_YEAR, max: MAX_YEAR })
 }
 
-export function validateMonth(v: string): string | undefined {
+export function validateMonth(v: string): UiText | undefined {
   const m = MONTH_RE.exec(v)
-  if (!m) return tt('v.monthEmpty')
+  if (!m) return msg('v.monthEmpty')
   const [y, mo] = m.slice(1).map(Number)
-  if (mo < 1 || mo > 12 || y < MIN_YEAR || y > MAX_YEAR) return tt('v.monthBad')
+  if (mo < 1 || mo > 12 || y < MIN_YEAR || y > MAX_YEAR) return msg('v.monthBad')
 }
 
-export function validateNote(v: string, max = 200): string | undefined {
-  if (charLength(v.trim()) > max) return tt('v.maxLen', { max })
+export function validateNote(v: string, max = 200): UiText | undefined {
+  if (charLength(v.trim()) > max) return msg('v.maxLen', { max })
 }
 
-export function validateCategoryId(v: string | number): string | undefined {
+export function validateCategoryId(v: string | number): UiText | undefined {
   const n = Number(v)
-  if (!Number.isInteger(n) || n <= 0) return tt('v.categoryEmpty')
+  if (!Number.isInteger(n) || n <= 0) return msg('v.categoryEmpty')
 }
 
 export function validateLogin(f: { email: string; password: string }): Errors {
-  return collect({ email: validateEmail(f.email), password: f.password ? undefined : tt('v.passwordEmpty') })
+  return collect({ email: validateEmail(f.email), password: f.password ? undefined : msg('v.passwordEmpty') })
 }
 
 export function validateRegister(f: { full_name: string; email: string; password: string; confirm: string }): Errors {
@@ -101,7 +101,7 @@ export function validateRegister(f: { full_name: string; email: string; password
     full_name: validateName(f.full_name),
     email: validateEmail(f.email),
     password: validatePassword(f.password),
-    confirm: f.confirm === f.password ? undefined : tt('v.passwordsMismatch'),
+    confirm: f.confirm === f.password ? undefined : msg('v.passwordsMismatch'),
   })
 }
 
@@ -132,15 +132,15 @@ export function validateProfile(f: { full_name: string; email: string }): Errors
 
 export function validatePasswordChange(f: { current: string; next: string; confirm: string }): Errors {
   return collect({
-    current: f.current ? undefined : tt('v.currentPasswordEmpty'),
-    next: validatePassword(f.next) ?? (f.next === f.current ? tt('v.passwordSame') : undefined),
-    confirm: f.confirm === f.next ? undefined : tt('v.passwordsMismatch'),
+    current: f.current ? undefined : msg('v.currentPasswordEmpty'),
+    next: validatePassword(f.next) ?? (f.next === f.current ? msg('v.passwordSame') : undefined),
+    confirm: f.confirm === f.next ? undefined : msg('v.passwordsMismatch'),
   })
 }
 
-export function validateDayOfMonth(v: string): string | undefined {
+export function validateDayOfMonth(v: string): UiText | undefined {
   const n = Number(v)
-  if (!v || !Number.isInteger(n) || n < 1 || n > 28) return tt('v.dayRange')
+  if (!v || !Number.isInteger(n) || n < 1 || n > 28) return msg('v.dayRange')
 }
 
 export function validateRecurring(f: { category_id: string; amount: string; day_of_month: string; note: string }): Errors {

@@ -5,7 +5,7 @@ import type { Transaction } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Alert, Field, MoneyInput } from '../components/Field'
 import { EmptyState, Skeleton, useToast } from '../components/Feedback'
-import { categoryIcon } from '../lib/categories'
+import { categoryIcon, categoryLabel } from '../lib/categories'
 import { MonthPicker } from '../components/MonthPicker'
 import { KaspiImport } from '../components/KaspiImport'
 import { RecurringSection } from '../components/RecurringSection'
@@ -13,6 +13,7 @@ import { SplitForm } from '../components/SplitForm'
 import { TransactionForm } from '../components/TransactionForm'
 import { SORTS, matchesSearch, sortKey, sortTransactions, validateRange, type Sort } from '../lib/filters'
 import { dateLabel, kzt, monthStart } from '../lib/format'
+import { errorText, msg } from '../lib/messages'
 import { useLoad } from '../lib/useLoad'
 import { useMonth } from '../lib/useMonth'
 import { normalizeAmount, validateAmount } from '../lib/validation'
@@ -20,7 +21,7 @@ import { normalizeAmount, validateAmount } from '../lib/validation'
 type Mode = 'none' | 'add' | 'split' | 'import'
 
 export function TransactionsPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
   const [month, setMonth] = useMonth()
@@ -51,8 +52,8 @@ export function TransactionsPage() {
 
   // search and sort run in the browser on the loaded month
   const rows = useMemo(
-    () => sortTransactions((list.data ?? []).filter((tx) => matchesSearch(tx, search)), sort),
-    [list.data, search, sort],
+    () => sortTransactions((list.data ?? []).filter((tx) => matchesSearch(tx, search, lang)), sort),
+    [list.data, search, sort, lang],
   )
   const filtered = Boolean(categoryId || minAmount || maxAmount || search || sort !== 'date_desc')
   function resetFilters() {
@@ -64,13 +65,13 @@ export function TransactionsPage() {
   async function remove(tx: Transaction) {
     try {
       await api.deleteTransaction(tx.transaction_id)
-      toast(t('tx.deleted', { amount: kzt(tx.amount), cat: tx.category_name }), {
+      toast(msg('tx.deleted', () => ({ amount: kzt(tx.amount), cat: categoryLabel(tx) })), {
         ms: 8000,
-        action: { label: t('tx.undo'), onClick: () => void restore(tx) },
+        action: { label: msg('tx.undo'), onClick: () => void restore(tx) },
       })
       await list.reload()
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
     }
   }
 
@@ -79,10 +80,10 @@ export function TransactionsPage() {
       await api.createTransaction({
         category_id: tx.category_id, amount: tx.amount, transaction_date: tx.transaction_date, note: tx.note,
       })
-      toast(t('tx.restored'), { kind: 'info' })
+      toast(msg('tx.restored'), { kind: 'info' })
       await list.reload()
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
     }
   }
 
@@ -105,7 +106,7 @@ export function TransactionsPage() {
           <h2>{t('tx.newTitle')}</h2>
           <TransactionForm categories={categories.data} existing={list.data ?? []} onCancel={() => setMode('none')} onSubmit={async (d) => {
             await api.createTransaction(d)
-            toast(t('tx.saved'))
+            toast(msg('tx.saved'))
             await list.reload()
           }} />
         </section>
@@ -122,7 +123,7 @@ export function TransactionsPage() {
           <p className="muted small">{t('tx.splitHelp')}</p>
           <SplitForm categories={categories.data} onSubmit={async (items) => {
             await api.createSplit(items)
-            toast(t('tx.splitSaved', { n: items.length }))
+            toast(msg('tx.splitSaved', { n: items.length }))
             setMode('none')
             await list.reload()
           }} />
@@ -135,7 +136,7 @@ export function TransactionsPage() {
           <Field label={t('common.category')}>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               <option value="">{t('tx.all')}</option>
-              {categories.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+              {categories.data?.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
             </select>
           </Field>
           <Field label={t('tx.min')} error={minError}>
@@ -185,7 +186,7 @@ export function TransactionsPage() {
                       onSubmit={async (d) => {
                         await api.updateTransaction(tx.transaction_id, d)
                         setEditing(null)
-                        toast(t('tx.changesSaved'))
+                        toast(msg('tx.changesSaved'))
                         await list.reload()
                       }} />
                   </td>
@@ -194,8 +195,8 @@ export function TransactionsPage() {
                 <tr key={tx.transaction_id}>
                   <td data-label={t('common.date')}>{dateLabel(tx.transaction_date)}</td>
                   {scope === 'all' && <td data-label={t('tx.who')}>{tx.user_full_name}</td>}
-                  <td data-label={t('common.category')} className="cell-title"><span className="cat-icon" aria-hidden>{categoryIcon(tx.category_name)}</span>{tx.category_name}</td>
-                  <td data-label={t('common.note')} className={`muted ${tx.is_mine && !tx.note ? 'cell-empty' : ''}`}>{tx.is_mine ? tx.note ?? '' : '🔒'}</td>
+                  <td data-label={t('common.category')} className="cell-title"><span className="cat-icon" aria-hidden>{categoryIcon(tx.category_name)}</span>{categoryLabel(tx)}</td>
+                  <td data-label={t('common.note')} className={`muted ${tx.is_mine && !tx.note ? 'cell-empty' : ''}`}>{tx.is_mine ? tx.note ?? '' : <span role="img" aria-label={t('tx.privateNote')}>🔒</span>}</td>
                   <td data-label={t('common.amount')} className="num cell-amount">{kzt(tx.amount)}</td>
                   <td className="actions">
                     {tx.is_mine && (

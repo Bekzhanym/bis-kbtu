@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/budgets", tags=["budgets"])
 
 def _out(b: models.Budget) -> schemas.BudgetOut:
     return schemas.BudgetOut(budget_id=b.budget_id, category_id=b.category_id,
-                             category_name=b.category.category_name,
+                             category_name=b.category.category_name, is_seed_category=b.category.is_seed_category,
                              month_start=b.month_start, monthly_limit=b.monthly_limit)
 
 

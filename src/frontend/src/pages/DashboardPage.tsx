@@ -7,10 +7,11 @@ import { MonthPicker } from '../components/MonthPicker'
 import { Achievements } from '../components/Achievements'
 import { EmptyState, Skeleton, useToast } from '../components/Feedback'
 import { TransactionForm } from '../components/TransactionForm'
-import { categoryIcon } from '../lib/categories'
+import { categoryIcon, categoryLabel } from '../lib/categories'
 import { dailyTotals } from '../lib/filters'
-import { dateLabel, kzt, monthLabel, monthStart } from '../lib/format'
+import { dateLabel, kzt, monthLabel, monthStart, percent } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+import { msg } from '../lib/messages'
 import { useMonth } from '../lib/useMonth'
 import { MyLimitsSection } from '../components/MyLimitsSection'
 
@@ -33,7 +34,7 @@ export function DashboardPage() {
   const cmp = compare.data
   const cmpText = !cmp ? '—'
     : cmp.diff_pct === null ? t('common.noData')
-    : `${cmp.diff_pct > 0 ? '+' : ''}${cmp.diff_pct}%`
+    : percent(cmp.diff_pct, true)
   // share of each category in the family total, largest first
   const shares = r && Number(r.total_spent) > 0
     ? r.categories.filter((c) => Number(c.spent) > 0)
@@ -56,13 +57,13 @@ export function DashboardPage() {
           {report.error && <Alert>{report.error}</Alert>}
           {over.map((c) => (
             <Alert kind="warning" key={c.category_id}>
-              {tn('dash.overLimit', { cat: <b>{c.category_name}</b>, amount: kzt(-Number(c.remaining)) })}
+              {tn('dash.overLimit', { cat: <b>{categoryLabel(c)}</b>, amount: kzt(-Number(c.remaining)) })}
             </Alert>
           ))}
 
           {myOver.map((c) => (
             <Alert kind="warning" key={`my-${c.category_id}`}>
-              {tn('dash.myOverLimit', { cat: <b>{c.category_name}</b>, amount: kzt(-Number(c.my_remaining)) })}
+              {tn('dash.myOverLimit', { cat: <b>{categoryLabel(c)}</b>, amount: kzt(-Number(c.my_remaining)) })}
             </Alert>
           ))}
 
@@ -72,7 +73,7 @@ export function DashboardPage() {
               <TransactionForm categories={categories.data} existing={recent.data ?? []} report={r} onSubmit={async (data) => {
                 await api.createTransaction(data)
                 await Promise.all([report.reload(), recent.reload(), compare.reload()])
-                toast(t('dash.added'))
+                toast(msg('dash.added'))
               }} />
             )}
           </section>
@@ -89,8 +90,10 @@ export function DashboardPage() {
                   const pct = c.monthly_limit ? Math.min(100, (Number(c.spent) / Number(c.monthly_limit)) * 100) : 0
                   return (
                     <div key={c.category_id}>
-                      <div className="bar-label"><b><span className="cat-icon" aria-hidden>{categoryIcon(c.category_name)}</span>{c.category_name}</b>
-                        <span className="muted">{t('common.spentOf', { spent: kzt(c.spent), limit: c.monthly_limit ? kzt(c.monthly_limit) : t('common.noLimit') })}</span>
+                      <div className="bar-label"><b><span className="cat-icon" aria-hidden>{categoryIcon(c.category_name)}</span>{categoryLabel(c)}</b>
+                        <span className="muted">{c.monthly_limit
+                          ? t('common.spentOf', { spent: kzt(c.spent), limit: kzt(c.monthly_limit) })
+                          : `${kzt(c.spent)} · ${t('common.noLimit')}`}</span>
                       </div>
                       <div className="bar"><div className={`bar-fill ${c.over_limit ? 'bad' : pct > 80 ? 'warn' : ''}`} style={{ width: `${pct}%` }} /></div>
                     </div>
@@ -109,12 +112,12 @@ export function DashboardPage() {
               <h2>{t('dash.structure')}</h2>
               <div className="share-bar" role="img" aria-label={t('dash.structureAria')}>
                 {shares.map((c, i) => (
-                  <div key={c.category_id} className={`share-${i % 5}`} style={{ width: `${c.pct}%` }} title={`${c.category_name}: ${Math.round(c.pct)}%`} />
+                  <div key={c.category_id} className={`share-${i % 5}`} style={{ width: `${c.pct}%` }} title={`${categoryLabel(c)}: ${percent(Math.round(c.pct))}`} />
                 ))}
               </div>
               <ul className="legend">
                 {shares.map((c, i) => (
-                  <li key={c.category_id}><span className={`dot share-${i % 5}`} />{categoryIcon(c.category_name)} {c.category_name} <b>{Math.round(c.pct)}%</b></li>
+                  <li key={c.category_id}><span className={`dot share-${i % 5}`} />{categoryIcon(c.category_name)} {categoryLabel(c)} <b>{percent(Math.round(c.pct))}</b></li>
                 ))}
               </ul>
             </section>
@@ -124,7 +127,7 @@ export function DashboardPage() {
             <h2>{t('dash.byDay')}</h2>
             <div className="day-chart" role="img" aria-label={t('dash.byDayAria', { month: monthLabel(month) })}>
               {days.map((v, i) => (
-                <div key={i} className="day-col" title={`${i + 1}: ${kzt(v)}`}>
+                <div key={i} className="day-col" title={`${dateLabel(`${month}-${String(i + 1).padStart(2, '0')}`)}: ${kzt(v)}`}>
                   <div className="day-bar" style={{ height: `${(v / peak) * 100}%` }} />
                 </div>
               ))}
@@ -147,7 +150,7 @@ export function DashboardPage() {
                 <li key={tx.transaction_id}>
                   <span className="cat-badge" aria-hidden>{categoryIcon(tx.category_name)}</span>
                   <div className="grow">
-                    <b>{tx.category_name}</b>
+                    <b>{categoryLabel(tx)}</b>
                     <span className="muted small">{dateLabel(tx.transaction_date)}{tx.note ? ` · ${tx.note}` : ''}</span>
                   </div>
                   <span className="amount">{kzt(tx.amount)}</span>

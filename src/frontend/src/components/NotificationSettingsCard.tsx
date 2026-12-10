@@ -2,12 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { NotificationSettings } from '../api/types'
 import { useI18n } from '../lib/i18n'
-import type { Key } from '../lib/i18nCore'
+import { errorText, msg } from '../lib/messages'
 import { useLoad } from '../lib/useLoad'
 import { Alert, Field } from './Field'
 import { useToast } from './Feedback'
 
-const REMIND_OPTIONS = [0, 1, 2, 3, 5, 7]
+const REMIND_OPTIONS = [0, 1, 2, 3, 5, 7] as const
 
 /** Profile card: what to tell the user about recurring payments. */
 export function NotificationSettingsCard() {
@@ -22,9 +22,9 @@ export function NotificationSettingsCard() {
     if (!s) return
     try {
       setEdited(await api.saveNotificationSettings(s))
-      toast(t('notif.settings.saved'))
+      toast(msg('notif.settings.saved'))
     } catch (err) {
-      toast((err as Error).message, { kind: 'error' })
+      toast(errorText(err), { kind: 'error' })
     }
   }
 
@@ -32,6 +32,7 @@ export function NotificationSettingsCard() {
     <form className="section form-stack" onSubmit={save}>
       <h2>{t('notif.settings.title')}</h2>
       <p className="muted small">{t('notif.settings.hint')}</p>
+      {!s && saved.loading && <p className="muted small">{t('common.loading')}</p>}
       {saved.error && <Alert>{saved.error}</Alert>}
       {s && (
         <>
@@ -42,7 +43,7 @@ export function NotificationSettingsCard() {
           </label>
           <Field label={t('notif.settings.remind')}>
             <select value={s.remind_days} onChange={(e) => setEdited({ ...s, remind_days: Number(e.target.value) })}>
-              {REMIND_OPTIONS.map((d) => <option key={d} value={d}>{t(`notif.remind.${d}` as Key)}</option>)}
+              {REMIND_OPTIONS.map((d) => <option key={d} value={d}>{t(`notif.remind.${d}`)}</option>)}
             </select>
           </Field>
           <button className="btn btn-primary">{t('notif.settings.save')}</button>

@@ -12,7 +12,7 @@ export const LANGS: { code: Lang; label: string; locale: string }[] = [
   { code: 'en', label: 'Eng', locale: 'en-GB' },
 ]
 
-export const DICTS: Record<Lang, Partial<Record<Key, string>>> = { ru, kk, en }
+export const DICTS: Record<Lang, Record<Key, string>> = { ru, kk, en }
 const STORAGE_KEY = 'fbt_lang'
 
 function initialLang(): Lang {
@@ -30,17 +30,20 @@ let currentLang: Lang = initialLang()
 export const getCurrentLang = () => currentLang
 export function setCurrentLang(l: Lang) {
   currentLang = l
+  if (typeof window === 'undefined') return
   try { localStorage.setItem(STORAGE_KEY, l) } catch { /* storage unavailable */ }
 }
-export const currentLocale = () => LANGS.find((l) => l.code === currentLang)!.locale
+export const currentLocale = (lang = currentLang) => LANGS.find((l) => l.code === lang)!.locale
 
 /** Fills {name} placeholders. */
 export function fill(text: string, vars?: Vars): string {
-  return vars ? text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : text
+  return vars ? text.replace(/\{(\w+)\}/g, (m, k: string) => (Object.hasOwn(vars, k) ? String(vars[k]) : m)) : text
 }
 
 export function translate(lang: Lang, key: Key, vars?: Vars): string {
-  return fill(DICTS[lang][key] ?? ru[key], vars)
+  const dictionary = DICTS[lang]
+  const value = Object.hasOwn(dictionary, key) ? dictionary[key] : undefined
+  return fill(value ?? (Object.hasOwn(ru, key) ? ru[key] : key), vars)
 }
 
 /** Translation in the current language, for code outside React components. */

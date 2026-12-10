@@ -26,7 +26,7 @@ MAX_QUESTIONS_PER_HOUR = 20
 MAX_PERSONAL_EXPENSES = 150
 
 INSTRUCTIONS = """Ты финансовый помощник в приложении Family Budget Tracker (семейный бюджет, Казахстан, суммы в тенге ₸).
-Отвечай на языке вопроса (русский, казахский или английский), коротко и по делу: 2–6 предложений или короткий список.
+Отвечай коротко и по делу: 2–6 предложений или короткий список.
 Опирайся только на данные ниже. Если данных не хватает для ответа, так и скажи и подскажи, что внести в приложение.
 Считай аккуратно и показывай итоговые цифры. Не придумывай расходы и лимиты, которых нет в данных.
 Давай практичные советы по бюджету; не давай инвестиционных, налоговых или юридических рекомендаций.
@@ -113,7 +113,7 @@ def call_gemini(system: str, question: str) -> str:
         text = "".join(part.get("text", "") for part in result["candidates"][0]["content"]["parts"]).strip()
     except (KeyError, IndexError, TypeError):
         text = ""
-    return text or "Не получилось сформулировать ответ, попробуйте переформулировать вопрос."
+    return text
 
 
 _recent: dict[int, deque] = defaultdict(deque)
@@ -131,6 +131,16 @@ def allow(user_id: int, now: float | None = None) -> bool:
     return True
 
 
-def ask(db: Session, user: models.User, question: str) -> str:
-    system = f"{INSTRUCTIONS}\n\nДанные:\n{build_context(db, user)}"
+REPLY_LANGUAGE = {"ru": "русском", "kk": "казахском", "en": "английском"}
+EMPTY_ANSWER = {
+    "ru": "Не получилось сформулировать ответ. Попробуйте задать вопрос иначе.",
+    "kk": "Көмекші жауап бере алмады. Сұрағыңызды басқаша қойып көріңіз.",
+    "en": "The assistant could not answer. Try rephrasing your question.",
+}
+
+
+def ask(db: Session, user: models.User, question: str, language: str | None = None) -> str:
+    reply_rule = (f"Отвечай на {REPLY_LANGUAGE[language]} языке, даже если вопрос задан на другом языке."
+                  if language else "Отвечай на языке вопроса (русский, казахский или английский).")
+    system = f"{INSTRUCTIONS}\n{reply_rule}\n\nДанные:\n{build_context(db, user)}"
     return call_gemini(system, question)

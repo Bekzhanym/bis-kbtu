@@ -26,7 +26,7 @@ def _out(r: models.RecurringExpense, charged: set[int]) -> schemas.RecurringOut:
     done = r.recurring_id in charged
     return schemas.RecurringOut(
         recurring_id=r.recurring_id, category_id=r.category_id,
-        category_name=r.category.category_name, amount=r.amount,
+        category_name=r.category.category_name, is_seed_category=r.category.is_seed_category, amount=r.amount,
         day_of_month=r.day_of_month, note=r.note, is_active=r.is_active,
         category_active=r.category.is_active, charged_this_month=done,
         next_payment_date=next_payment_date(r.day_of_month, date.today(), done) if r.is_active else None)

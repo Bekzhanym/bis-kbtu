@@ -1,21 +1,18 @@
 import 'package:intl/intl.dart';
 
-final _money = NumberFormat.decimalPatternDigits(locale: 'ru', decimalDigits: 0);
-
-/// 128000 -> "128 000 ₸"; kopecks only when they exist
-String kzt(double? v) {
-  if (v == null) return '—';
-  final whole = v == v.roundToDouble();
-  final s = whole ? _money.format(v) : NumberFormat.decimalPatternDigits(locale: 'ru', decimalDigits: 2).format(v);
-  return '${s.replaceAll(' ', ' ')} ₸';
+String kzt(double? value, [String language = 'ru']) {
+  if (value == null) return '—';
+  final digits = value == value.roundToDouble() ? 0 : 2;
+  return NumberFormat.currency(locale: language, name: 'KZT', symbol: '₸', decimalDigits: digits)
+      .format(value).replaceAll('\u00a0', ' ');
 }
 
-String monthLabel(DateTime m) {
-  final s = DateFormat('LLLL yyyy', 'ru').format(m);
+String monthLabel(DateTime m, [String language = 'ru']) {
+  final s = DateFormat('LLLL yyyy', language).format(m);
   return s[0].toUpperCase() + s.substring(1);
 }
 
-String dateLabel(DateTime d) => DateFormat('d MMM', 'ru').format(d);
+String dateLabel(DateTime d, [String language = 'ru']) => DateFormat.MMMd(language).format(d);
 
 DateTime monthStart(DateTime d) => DateTime(d.year, d.month);
 

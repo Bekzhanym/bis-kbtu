@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { useI18n } from '../lib/i18n'
+import { errorText, msg as message, type UiText } from '../lib/messages'
 import { api } from '../api/client'
 import type { Budget, Category } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Alert, Field, MoneyInput } from '../components/Field'
 import { MonthPicker } from '../components/MonthPicker'
+import { categoryLabel, categoryDescription } from '../lib/categories'
 import { kzt, monthStart } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import { useMonth } from '../lib/useMonth'
 import { hasErrors, normalizeAmount, validateAmount, validateBudget, validateCategory, type Errors } from '../lib/validation'
 
 type Tab = 'categories' | 'budgets' | 'users'
-type Msg = { kind: 'success' | 'error'; text: string } | null
+type Msg = { kind: 'success' | 'error'; text: UiText } | null
 
 export function AdminPage() {
   const { t } = useI18n()
@@ -58,10 +60,10 @@ function BudgetsTab() {
     try {
       await api.createBudget({ category_id: Number(form.category_id), month_start: monthStart(month), monthly_limit: normalizeAmount(form.monthly_limit) })
       setForm({ category_id: '', monthly_limit: '' })
-      setMsg({ kind: 'success', text: t('admin.limitAdded') })
+      setMsg({ kind: 'success', text: message('admin.limitAdded') })
       await budgets.reload()
     } catch (err) {
-      setMsg({ kind: 'error', text: (err as Error).message })
+      setMsg({ kind: 'error', text: errorText(err) })
     }
   }
 
@@ -72,20 +74,20 @@ function BudgetsTab() {
     try {
       await api.updateBudget(b.budget_id, normalizeAmount(editing.value))
       setEditing(null)
-      setMsg({ kind: 'success', text: t('admin.limitUpdated') })
+      setMsg({ kind: 'success', text: message('admin.limitUpdated') })
       await budgets.reload()
     } catch (e) {
-      setMsg({ kind: 'error', text: (e as Error).message })
+      setMsg({ kind: 'error', text: errorText(e) })
     }
   }
 
   async function remove(b: Budget) {
-    if (!confirm(t('admin.confirmDelete', { cat: b.category_name }))) return
+    if (!confirm(t('admin.confirmDelete', { cat: categoryLabel(b) }))) return
     try {
       await api.deleteBudget(b.budget_id)
       await budgets.reload()
     } catch (e) {
-      setMsg({ kind: 'error', text: (e as Error).message })
+      setMsg({ kind: 'error', text: errorText(e) })
     }
   }
 
@@ -95,6 +97,8 @@ function BudgetsTab() {
         <h2>{t('admin.monthlyLimits')}</h2>
         <MonthPicker value={month} onChange={setMonth} />
       </div>
+      {!budgets.data && budgets.loading && <p className="muted small">{t('common.loading')}</p>}
+      {(budgets.error || categories.error) && <Alert>{budgets.error || categories.error}</Alert>}
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
@@ -102,10 +106,10 @@ function BudgetsTab() {
           <tbody>
             {budgets.data?.map((b) => (
               <tr key={b.budget_id}>
-                <td>{b.category_name}</td>
+                <td>{categoryLabel(b)}</td>
                 <td className="num">
                   {editing?.id === b.budget_id ? (
-                    <input className="inline-input" inputMode="decimal" value={editing.value} autoFocus
+                    <input className="inline-input" inputMode="decimal" value={editing.value} autoFocus aria-label={t('admin.limitPerMonth')}
                       onChange={(e) => setEditing({ id: b.budget_id, value: e.target.value })}
                       onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(b); if (e.key === 'Escape') setEditing(null) }} />
                   ) : kzt(b.monthly_limit)}
@@ -113,7 +117,7 @@ function BudgetsTab() {
                 <td className="actions">
                   {editing?.id === b.budget_id ? (
                     <>
-                      <button className="btn btn-primary btn-sm" onClick={() => saveEdit(b)}>OK</button>
+                      <button className="btn btn-primary btn-sm" onClick={() => saveEdit(b)}>{t('common.save')}</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>{t('common.cancel')}</button>
                     </>
                   ) : (
@@ -135,7 +139,7 @@ function BudgetsTab() {
           <Field label={t('common.category')} error={errors.category_id}>
             <select value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
               <option value="">{t('common.choose')}</option>
-              {free.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+              {free.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
             </select>
           </Field>
           <Field label={t('admin.limitPerMonth')} error={errors.monthly_limit}>
@@ -164,10 +168,10 @@ function CategoriesTab() {
     try {
       await api.createCategory({ category_name: form.category_name.trim(), description: form.description.trim() || null })
       setForm({ category_name: '', description: '' })
-      setMsg({ kind: 'success', text: t('admin.categoryAdded') })
+      setMsg({ kind: 'success', text: message('admin.categoryAdded') })
       await categories.reload()
     } catch (err) {
-      setMsg({ kind: 'error', text: (err as Error).message })
+      setMsg({ kind: 'error', text: errorText(err) })
     }
   }
 
@@ -176,7 +180,7 @@ function CategoriesTab() {
       await api.updateCategory(c.category_id, { is_active: !c.is_active })
       await categories.reload()
     } catch (e) {
-      setMsg({ kind: 'error', text: (e as Error).message })
+      setMsg({ kind: 'error', text: errorText(e) })
     }
   }
 
@@ -184,6 +188,8 @@ function CategoriesTab() {
     <section className="section">
       <h2>{t('admin.categories')}</h2>
       <p className="muted small">{t('admin.categoriesHelp')}</p>
+      {!categories.data && categories.loading && <p className="muted small">{t('common.loading')}</p>}
+      {categories.error && <Alert>{categories.error}</Alert>}
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
@@ -191,14 +197,15 @@ function CategoriesTab() {
           <tbody>
             {categories.data?.map((c) => (
               <tr key={c.category_id} className={c.is_active ? '' : 'row-muted'}>
-                <td>{c.category_name}</td>
-                <td className="muted">{c.description}</td>
+                <td>{categoryLabel(c)}</td>
+                <td className="muted">{categoryDescription(c)}</td>
                 <td>{c.is_active ? <span className="badge badge-ok">{t('admin.active')}</span> : <span className="badge">{t('admin.inactive')}</span>}</td>
                 <td className="actions">
                   <button className="btn btn-ghost btn-sm" onClick={() => toggle(c)}>{c.is_active ? t('admin.disable') : t('common.enable')}</button>
                 </td>
               </tr>
             ))}
+            {categories.data?.length === 0 && <tr><td colSpan={4} className="muted center">{t('common.noData')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -227,7 +234,7 @@ function UsersTab() {
       await api.setRole(id, role === 'admin' ? 'member' : 'admin')
       await users.reload()
     } catch (e) {
-      setMsg({ kind: 'error', text: (e as Error).message })
+      setMsg({ kind: 'error', text: errorText(e) })
     }
   }
 
@@ -235,10 +242,12 @@ function UsersTab() {
     <section className="section">
       <h2>{t('admin.members')}</h2>
       <p className="muted small">{t('admin.membersHelp')}</p>
+      {!users.data && users.loading && <p className="muted small">{t('common.loading')}</p>}
+      {users.error && <Alert>{users.error}</Alert>}
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="table-wrap">
         <table>
-          <thead><tr><th>{t('admin.colName')}</th><th>Email</th><th>{t('profile.role')}</th><th /></tr></thead>
+          <thead><tr><th>{t('admin.colName')}</th><th>{t('common.email')}</th><th>{t('profile.role')}</th><th /></tr></thead>
           <tbody>
             {users.data?.map((u) => (
               <tr key={u.user_id}>

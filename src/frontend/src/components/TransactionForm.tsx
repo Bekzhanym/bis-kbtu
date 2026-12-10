@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { Category, MonthlyReport, Transaction, TransactionInput } from '../api/types'
+import { categoryLabel } from '../lib/categories'
+import { errorText, msg, type UiText } from '../lib/messages'
 import { today } from '../lib/format'
-import { checkBeforeSave, isFutureDate, type Warning } from '../lib/guards'
+import { checkBeforeSave, isFutureDate } from '../lib/guards'
 import { useI18n } from '../lib/i18n'
 import { hasErrors, normalizeAmount, validateTransaction, type Errors } from '../lib/validation'
 import { Alert, Field, MoneyInput } from './Field'
@@ -28,15 +30,15 @@ export function TransactionForm({ categories, initial, submitLabel, onSubmit, on
     note: initial?.note ?? '',
   })
   const [errors, setErrors] = useState<Errors>({})
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [serverError, setServerError] = useState<UiText | null>(null)
   const [saving, setSaving] = useState(false)
   // warnings the user has already seen; a second click on "save" means "yes, I'm sure"
-  const [pending, setPending] = useState<Warning[]>([])
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => {
     setForm({ ...form, [k]: e.target.value })
     if (errors[k]) setErrors({ ...errors, [k]: '' })
-    setPending([])
+    setNeedsConfirmation(false)
   }
 
   const toInput = (): TransactionInput => ({
@@ -51,30 +53,32 @@ export function TransactionForm({ categories, initial, submitLabel, onSubmit, on
     setServerError(null)
     const errs = validateTransaction(form)
     if (!errs.transaction_date && isFutureDate(form.transaction_date, today())) {
-      errs.transaction_date = t('v.dateFuture')
+      errs.transaction_date = msg('v.dateFuture')
     }
     setErrors(errs)
     if (hasErrors(errs)) return
     const input = toInput()
     const confirmNeeded = checkBeforeSave(input, { existing, report, ignoreId: initial?.transaction_id })
       .filter((w) => w.kind === 'confirm')
-    if (confirmNeeded.length && !pending.length) {
-      setPending(confirmNeeded) // show the question, do not save yet
+    if (confirmNeeded.length && !needsConfirmation) {
+      setNeedsConfirmation(true) // show the question, do not save yet
       return
     }
     setSaving(true)
     try {
       await onSubmit(input)
-      setPending([])
+      setNeedsConfirmation(false)
       if (!initial) setForm({ ...form, amount: '', note: '' })
     } catch (err) {
-      setServerError((err as Error).message)
+      setServerError(errorText(err))
     } finally {
       setSaving(false)
     }
   }
 
   // limit preview updates while typing (only once the amount and category are valid)
+  const pending = needsConfirmation ? checkBeforeSave(toInput(), { existing, report, ignoreId: initial?.transaction_id })
+    .filter((w) => w.kind === 'confirm') : []
   const ready = form.category_id && !validateTransaction(form).amount
   const liveInfo = ready ? checkBeforeSave(toInput(), { report }).filter((w) => w.kind === 'info') : []
 
@@ -84,7 +88,7 @@ export function TransactionForm({ categories, initial, submitLabel, onSubmit, on
       <Field label={t('common.category')} error={errors.category_id}>
         <select value={form.category_id} onChange={set('category_id')}>
           <option value="">{t('common.choose')}</option>
-          {active.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+          {active.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
         </select>
       </Field>
       <Field label={t('common.amount')} error={errors.amount}>
@@ -102,7 +106,7 @@ export function TransactionForm({ categories, initial, submitLabel, onSubmit, on
         <button className="btn btn-primary" disabled={saving}>
           {saving ? t('common.saving') : pending.length ? t('tx.confirmSave') : submitLabel ?? t('tx.addSubmit')}
         </button>
-        {pending.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => setPending([])}>{t('tx.fix')}</button>}
+        {pending.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => setNeedsConfirmation(false)}>{t('tx.fix')}</button>}
         {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>}
       </div>
     </form>

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Category, PersonalBudget } from '../api/types'
-import { categoryIcon } from '../lib/categories'
+import { categoryIcon, categoryLabel } from '../lib/categories'
 import { kzt, monthStart } from '../lib/format'
 import { useI18n } from '../lib/i18n'
+import { msg, errorText } from '../lib/messages'
+import type { Key } from '../lib/i18nCore'
 import { useLoad } from '../lib/useLoad'
 import { hasErrors, normalizeAmount, validateAmount, validateBudget, type Errors } from '../lib/validation'
 import { Field, MoneyInput } from './Field'
@@ -28,15 +30,15 @@ export function MyLimitsSection({ month, categories, onChanged }: {
   const used = new Set(rows.map((b) => b.category_id))
   const free = categories.filter((c) => c.is_active && !used.has(c.category_id))
 
-  async function run(action: () => Promise<unknown>, done: string): Promise<boolean> {
+  async function run(action: () => Promise<unknown>, done: Key): Promise<boolean> {
     try {
       await action()
-      toast(done)
+      toast(msg(done))
       await list.reload()
       onChanged()
       return true
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
       return false
     }
   }
@@ -49,7 +51,7 @@ export function MyLimitsSection({ month, categories, onChanged }: {
     const ok = await run(() => api.createMyBudget({
       category_id: Number(form.category_id), month_start: monthStart(month),
       monthly_limit: normalizeAmount(form.monthly_limit),
-    }), t('my.added'))
+    }), 'my.added')
     if (ok) { setForm(EMPTY); setOpen(false) }
   }
 
@@ -57,14 +59,14 @@ export function MyLimitsSection({ month, categories, onChanged }: {
     if (!editing) return
     const err = validateAmount(editing.value)
     if (err) return toast(err, { kind: 'error' })
-    if (await run(() => api.updateMyBudget(b.personal_budget_id, normalizeAmount(editing.value)), t('my.updated'))) {
+    if (await run(() => api.updateMyBudget(b.personal_budget_id, normalizeAmount(editing.value)), 'my.updated')) {
       setEditing(null)
     }
   }
 
   function remove(b: PersonalBudget) {
-    if (!confirm(t('my.confirmDelete', { cat: b.category_name }))) return
-    void run(() => api.deleteMyBudget(b.personal_budget_id), t('my.deleted'))
+    if (!confirm(t('my.confirmDelete', { cat: categoryLabel(b) }))) return
+    void run(() => api.deleteMyBudget(b.personal_budget_id), 'my.deleted')
   }
 
   return (
@@ -84,7 +86,7 @@ export function MyLimitsSection({ month, categories, onChanged }: {
           <Field label={t('common.category')} error={errors.category_id}>
             <select value={form.category_id} onChange={(e) => { setForm({ ...form, category_id: e.target.value }); setErrors({ ...errors, category_id: '' }) }}>
               <option value="">{t('common.choose')}</option>
-              {free.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+              {free.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
             </select>
           </Field>
           <Field label={t('my.limitLabel')} error={errors.monthly_limit}>
@@ -110,13 +112,13 @@ export function MyLimitsSection({ month, categories, onChanged }: {
           return (
             <div key={b.personal_budget_id}>
               <div className="bar-label">
-                <b><span className="cat-icon" aria-hidden>{categoryIcon(b.category_name)}</span>{b.category_name}</b>
+                <b><span className="cat-icon" aria-hidden>{categoryIcon(b.category_name)}</span>{categoryLabel(b)}</b>
                 {isEditing ? (
                   <span className="actions">
-                    <input className="inline-input" inputMode="decimal" value={editing.value} autoFocus
+                    <input className="inline-input" inputMode="decimal" value={editing.value} aria-label={t('my.limitLabel')} autoFocus
                       onChange={(e) => setEditing({ id: b.personal_budget_id, value: e.target.value })}
                       onKeyDown={(e) => { if (e.key === 'Enter') void saveEdit(b); if (e.key === 'Escape') setEditing(null) }} />
-                    <button className="btn btn-primary btn-sm" onClick={() => void saveEdit(b)}>OK</button>
+                    <button className="btn btn-primary btn-sm" onClick={() => void saveEdit(b)}>{t('common.save')}</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>{t('common.cancel')}</button>
                   </span>
                 ) : (

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../auth.dart';
 import '../format.dart';
 import 'add_expense_screen.dart';
@@ -38,8 +39,9 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: const Text('Family Budget', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
+          const LanguageMenu(),
           IconButton(
-            tooltip: 'Выйти',
+            tooltip: context.tr(Msg.logout),
             icon: const Icon(Icons.logout),
             onPressed: widget.auth.logout,
           ),
@@ -51,14 +53,14 @@ class _HomeShellState extends State<HomeShell> {
         backgroundColor: Theme.of(context).colorScheme.secondary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Расход'),
+        label: Text(context.tr(Msg.expense)),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Text('🏠', style: TextStyle(fontSize: 22)), label: 'Главная'),
-          NavigationDestination(icon: Text('🧾', style: TextStyle(fontSize: 22)), label: 'Расходы'),
+        destinations: [
+          NavigationDestination(icon: Text('🏠', style: TextStyle(fontSize: 22)), label: context.tr(Msg.home)),
+          NavigationDestination(icon: Text('🧾', style: TextStyle(fontSize: 22)), label: context.tr(Msg.expenses)),
         ],
       ),
     );

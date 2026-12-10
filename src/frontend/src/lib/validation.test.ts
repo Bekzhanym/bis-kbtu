@@ -1,3 +1,4 @@
+import { showText } from './messages'
 import { describe, expect, it } from 'vitest'
 import {
   hasErrors, normalizeAmount, validateAmount, validateBudget, validateDate, validateEmail,
@@ -16,7 +17,7 @@ describe('validateAmount (main action rule: amount > 0, max 2 decimals)', () => 
     expect(normalizeAmount('1 500,50')).toBe('1500.50')
   })
   it('gives a specific message for negative values', () => {
-    expect(validateAmount('-500')).toBe('Сумма должна быть больше 0')
+    expect(showText(validateAmount('-500')!)).toBe('Сумма должна быть больше 0')
   })
 })
 
@@ -40,9 +41,9 @@ describe('validateDate', () => {
 
 describe('form validators', () => {
   it('login needs email and password', () => {
-    expect(validateLogin({ email: '', password: '' })).toEqual({
-      email: 'Введите email', password: 'Введите пароль',
-    })
+    const errors = validateLogin({ email: '', password: '' })
+    expect(showText(errors.email)).toBe('Введите email')
+    expect(showText(errors.password)).toBe('Введите пароль')
   })
   it('register checks password confirmation', () => {
     const e = validateRegister({ full_name: 'Dana', email: 'd@x.kz', password: 'secret123', confirm: 'secret124' })
@@ -69,7 +70,7 @@ describe('form validators', () => {
 // ---------- regression tests for bugs found in testing (24B032166, docs/test-reports.md) ----------
 describe('bug fixes: dates that do not exist', () => {
   it.each(['2026-02-31', '2026-04-31', '2025-02-29', '2026-02-30'])('BUG-01: rejects %j', (v) => {
-    expect(validateDate(v)).toBe('Такой даты нет')
+    expect(showText(validateDate(v)!)).toBe('Такой даты нет')
   })
   it('accepts 29 Feb in a leap year', () => expect(validateDate('2028-02-29')).toBeUndefined())
   it('BUG-02: rejects years outside 1900..2100', () => {
@@ -80,7 +81,7 @@ describe('bug fixes: dates that do not exist', () => {
 
 describe('bug fixes: budget month', () => {
   it.each(['2026-13', '2026-00'])('BUG-03: rejects month %j', (month) => {
-    expect(validateBudget({ category_id: '1', month, monthly_limit: '5000' }).month).toBe('Некорректный месяц')
+    expect(showText(validateBudget({ category_id: '1', month, monthly_limit: '5000' }).month)).toBe('Некорректный месяц')
   })
   it('accepts a normal month', () => expect(validateMonth('2026-10')).toBeUndefined())
 })

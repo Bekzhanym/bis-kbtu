@@ -37,6 +37,18 @@ class Category(Base):
     category_name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(String(200))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    seed_origin: Mapped["SeedCategory | None"] = relationship(lazy="joined", cascade="all, delete-orphan")
+
+    @property
+    def is_seed_category(self) -> bool:
+        return self.seed_origin is not None
+
+
+class SeedCategory(Base):
+    """Positive provenance for display translations. Legacy and user-created rows have no marker."""
+    __tablename__ = "seed_categories"
+
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.category_id", ondelete="CASCADE"), primary_key=True)
 
 
 class Transaction(Base):

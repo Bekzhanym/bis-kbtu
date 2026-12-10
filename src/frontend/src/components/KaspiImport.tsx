@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Category, ImportRow } from '../api/types'
+import { categoryLabel } from '../lib/categories'
+import { errorText, msg, type UiText } from '../lib/messages'
+import { kaspiOperationLabel } from '../lib/kaspiOperation'
 import { dateLabel, kzt } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { Alert } from './Field'
@@ -14,21 +17,21 @@ export function KaspiImport({ categories, onDone }: { categories: Category[]; on
   const { t } = useI18n()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [income, setIncome] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<UiText | null>(null)
   const [busy, setBusy] = useState(false)
   const active = categories.filter((c) => c.is_active)
 
   async function upload(file: File | undefined) {
     if (!file) return
     setError(null)
-    if (file.size > 5 * 1024 * 1024) return setError(t('err.fileTooBig'))
+    if (file.size > 5 * 1024 * 1024) return setError(msg('err.fileTooBig'))
     setBusy(true)
     try {
       const res = await api.importKaspi(file)
       setRows(res.rows.map((r, key) => ({ ...r, key })))
       setIncome(res.skipped_income)
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -41,18 +44,18 @@ export function KaspiImport({ categories, onDone }: { categories: Category[]; on
   const missingCategory = chosen.filter((r) => !r.category_id).length
 
   async function save() {
-    if (missingCategory) return setError(t('kaspi.missingCategory', { n: missingCategory }))
+    if (missingCategory) return setError(msg('kaspi.missingCategory', { n: missingCategory }))
     setBusy(true)
     try {
       const saved = await api.confirmImport(chosen.map((r) => ({
         category_id: r.category_id!, amount: r.amount, transaction_date: r.transaction_date,
         note: r.details || null,
       })))
-      toast(t('kaspi.imported', { n: saved.length }))
+      toast(msg('kaspi.imported', { n: saved.length }))
       setRows(null)
       onDone()
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -85,17 +88,17 @@ export function KaspiImport({ categories, onDone }: { categories: Category[]; on
                 {rows.map((r) => (
                   <tr key={r.key} className={r.selected ? '' : 'row-muted'}>
                     <td><input type="checkbox" className="check" checked={r.selected}
-                      aria-label={t('kaspi.importRow', { name: r.details })} onChange={(e) => update(r.key, { selected: e.target.checked })} /></td>
+                      aria-label={t('kaspi.importRow', { name: r.details || kaspiOperationLabel(r.operation) })} onChange={(e) => update(r.key, { selected: e.target.checked })} /></td>
                     <td>{dateLabel(r.transaction_date)}</td>
                     <td>
-                      {r.details || r.operation}
-                      <span className="muted small"> · {r.operation}</span>
+                      {r.details || kaspiOperationLabel(r.operation)}
+                      {r.details && <span className="muted small"> · {kaspiOperationLabel(r.operation)}</span>}
                       {r.duplicate && <span className="badge badge-bad"> {t('kaspi.duplicate')}</span>}
                     </td>
                     <td>
-                      <select value={r.category_id ?? ''} onChange={(e) => update(r.key, { category_id: e.target.value ? Number(e.target.value) : null })}>
+                      <select aria-label={t('common.category')} value={r.category_id ?? ''} onChange={(e) => update(r.key, { category_id: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">{t('common.choose')}</option>
-                        {active.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+                        {active.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
                       </select>
                     </td>
                     <td className="num">{kzt(r.amount)}</td>

@@ -111,7 +111,7 @@ code { background: var(--grey); padding: 1px 6px; border-radius: 3px; }
 .page-head p { margin: 0; font-size: 18px; }
 
 .with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: start; }
-@media (max-width: 960px) { .with-aside { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .with-aside { grid-template-columns: minmax(0, 1fr); } }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 40px; }
 
 .section { border-top: 1px solid var(--input-border); padding-top: 20px; min-width: 0; }
@@ -374,6 +374,11 @@ tfoot td { font-weight: 700; border-bottom: 0; background: var(--grey); }
   table.stack-mobile tfoot { display: block; }
   table.stack-mobile tfoot tr { display: flex; justify-content: space-between; }
   table.stack-mobile tfoot td { display: block; width: auto; }
+}
+
+@media (max-width: 480px) {
+  .topbar-inner { height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
+  .user-box { margin-left: auto; }
 }
 
 /* ---------- bank import ---------- */

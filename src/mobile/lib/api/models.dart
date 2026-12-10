@@ -20,10 +20,12 @@ class Category {
   final int id;
   final String name;
   final bool isActive;
-  const Category({required this.id, required this.name, required this.isActive});
+  final bool isSeedCategory;
+  const Category({required this.id, required this.name, required this.isActive, this.isSeedCategory = false});
 
   factory Category.fromJson(Map<String, dynamic> j) =>
-      Category(id: j['category_id'], name: j['category_name'], isActive: j['is_active'] ?? true);
+      Category(id: j['category_id'], name: j['category_name'], isActive: j['is_active'] ?? true,
+          isSeedCategory: j['is_seed_category'] == true);
 }
 
 class Expense {
@@ -35,9 +37,10 @@ class Expense {
   final DateTime date;
   final String? note;
   final bool isMine;
+  final bool isSeedCategory;
   const Expense({
     required this.id, required this.userName, required this.categoryId, required this.categoryName,
-    required this.amount, required this.date, required this.note, required this.isMine,
+    required this.amount, required this.date, required this.note, required this.isMine, this.isSeedCategory = false,
   });
 
   factory Expense.fromJson(Map<String, dynamic> j) => Expense(
@@ -49,6 +52,7 @@ class Expense {
         date: DateTime.parse(j['transaction_date']),
         note: j['note'],
         isMine: j['is_mine'] ?? false,
+        isSeedCategory: j['is_seed_category'] == true,
       );
 }
 
@@ -58,8 +62,9 @@ class CategoryReport {
   final double? limit;
   final double spent;
   final bool overLimit;
+  final bool isSeedCategory;
   const CategoryReport({required this.categoryId, required this.name, required this.limit,
-      required this.spent, required this.overLimit});
+      required this.spent, required this.overLimit, this.isSeedCategory = false});
 
   /// 0..1+ share of the limit used, null when there is no limit.
   double? get usage => limit == null || limit == 0 ? null : spent / limit!;
@@ -70,6 +75,7 @@ class CategoryReport {
         limit: j['monthly_limit'] == null ? null : _num(j['monthly_limit']),
         spent: _num(j['spent']),
         overLimit: j['over_limit'] ?? false,
+        isSeedCategory: j['is_seed_category'] == true,
       );
 }
 
