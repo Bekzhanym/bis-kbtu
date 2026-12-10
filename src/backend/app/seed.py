@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .core.config import DEMO_PASSWORD
 from .core.security import hash_password
-from .models import Budget, Category, Credential, Transaction, User
+from .models import Budget, Category, Credential, SeedCategory, Transaction, User
 
 DATA_DIR = Path(__file__).resolve().parents[3] / "seed"
 
@@ -30,6 +30,7 @@ def seed(db: Session) -> None:
         for r in _rows("categories_BIS.csv"):
             db.add(Category(category_id=int(r["category_id"]), category_name=r["category_name"],
                             description=r["description"] or None,
+                            seed_origin=SeedCategory(),
                             is_active=r["is_active"].lower() in ("t", "true", "1")))
         db.flush()
         for r in _rows("transacions_BIS.csv"):

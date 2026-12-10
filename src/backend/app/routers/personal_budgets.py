@@ -26,7 +26,7 @@ def _out(db: Session, b: models.PersonalBudget) -> schemas.PersonalBudgetOut:
     spent = my_spent(db, b.user_id, b.category_id, b.month_start)
     return schemas.PersonalBudgetOut(
         personal_budget_id=b.personal_budget_id, category_id=b.category_id,
-        category_name=b.category.category_name, month_start=b.month_start,
+        category_name=b.category.category_name, is_seed_category=b.category.is_seed_category, month_start=b.month_start,
         monthly_limit=b.monthly_limit, spent=spent,
         remaining=b.monthly_limit - spent, over_limit=spent > b.monthly_limit,
     )

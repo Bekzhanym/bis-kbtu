@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
+
 import '../format.dart';
 import '../theme.dart';
 
@@ -13,11 +15,11 @@ class MonthPicker extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton.outlined(
-              tooltip: 'Предыдущий месяц', onPressed: () => onChanged(shiftMonth(month, -1)),
+              tooltip: context.tr(Msg.previousMonth), onPressed: () => onChanged(shiftMonth(month, -1)),
               icon: const Icon(Icons.chevron_left, color: magenta)),
-          Text(monthLabel(month), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: navy)),
+          Text(monthLabel(month, context.language), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: navy)),
           IconButton.outlined(
-              tooltip: 'Следующий месяц', onPressed: () => onChanged(shiftMonth(month, 1)),
+              tooltip: context.tr(Msg.nextMonth), onPressed: () => onChanged(shiftMonth(month, 1)),
               icon: const Icon(Icons.chevron_right, color: magenta)),
         ],
       );

@@ -19,7 +19,7 @@ def _out(t: models.Transaction, viewer: models.User) -> schemas.TransactionOut:
     mine = t.user_id == viewer.user_id
     return schemas.TransactionOut(
         transaction_id=t.transaction_id, user_id=t.user_id, user_full_name=t.user.full_name,
-        category_id=t.category_id, category_name=t.category.category_name,
+        category_id=t.category_id, category_name=t.category.category_name, is_seed_category=t.category.is_seed_category,
         amount=t.amount, transaction_date=t.transaction_date,
         note=t.note if mine else None,  # notes are private to their author
         is_mine=mine,

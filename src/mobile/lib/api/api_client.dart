@@ -4,38 +4,48 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import '../messages.dart';
 
 /// Backend address. Override: flutter run --dart-define=API_BASE=http://10.0.2.2:8000
 const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://bis-kbtu.onrender.com');
 
 class ApiException implements Exception {
   final int status;
-  final String message;
-  ApiException(this.status, this.message);
+  final Object? detail;
+  ApiException(this.status, this.detail);
+
+  String localized(String language) {
+    if (detail is List) {
+      final errors = (detail as List).whereType<Map>().map((item) => item['msg']);
+      final messages = errors.map((error) => (_messages[error] ?? Msg.invalidData).inLanguage(language)).toSet();
+      if (messages.isNotEmpty) return messages.join('\n');
+    }
+    final fallback = status == 0 ? Msg.offline : status >= 500 ? Msg.unavailable : Msg.requestFailed;
+    return (_messages[detail] ?? fallback).inLanguage(language, {'status': status});
+  }
+
   @override
-  String toString() => message;
+  String toString() => localized('ru');
 }
 
-/// Server messages -> Russian, the same list as src/frontend/src/api/client.ts
-const _messages = {
-  'Invalid email or password': 'Неверный email или пароль',
-  'Email already registered': 'Этот email уже зарегистрирован',
-  'Not authenticated': 'Сессия истекла, войдите снова',
-  'Invalid refresh token': 'Сессия истекла, войдите снова',
-  'Category does not exist or is inactive': 'Категория не существует или отключена',
-  'You can only change your own expenses': 'Можно изменять только свои расходы',
-  'Database constraint violated': 'Данные нарушают ограничения базы данных',
-  'Value error, Expense date cannot be in the future': 'Дата расхода не может быть в будущем',
-  'Value error, Password must contain letters and digits': 'Пароль должен содержать буквы и цифры',
+String errorText(Object error, String language) => switch (error) {
+  ApiException e => e.localized(language),
+  Msg message => message.inLanguage(language),
+  _ => Msg.unexpected.inLanguage(language),
 };
 
-String messageFrom(dynamic detail, String fallback) {
-  if (detail is String) return _messages[detail] ?? detail;
-  if (detail is List) {
-    return detail.map((d) => _messages[d['msg']] ?? d['msg'].toString()).join('; ');
-  }
-  return fallback;
-}
+const _messages = {
+  'Invalid email or password': Msg.badLogin,
+  'Email already registered': Msg.emailTaken,
+  'Not authenticated': Msg.sessionExpired,
+  'Invalid refresh token': Msg.sessionExpired,
+  'Category does not exist or is inactive': Msg.categoryUnavailable,
+  'Transaction not found': Msg.expenseMissing,
+  'You can only change your own expenses': Msg.ownExpenses,
+  'Database constraint violated': Msg.invalidData,
+  'Value error, Expense date cannot be in the future': Msg.futureDate,
+  'Value error, Password must contain letters and digits': Msg.mixedPassword,
+};
 
 /// Where tokens live. An interface so tests can use memory instead of the device storage.
 abstract class TokenStore {
@@ -96,7 +106,7 @@ class ApiClient {
       if (body != null) req.body = jsonEncode(body);
       res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 60)));
     } catch (_) {
-      throw ApiException(0, 'Сервер недоступен. Проверьте интернет.');
+      throw ApiException(0, null);
     }
 
     if (res.statusCode == 401 && token != null) {
@@ -113,8 +123,7 @@ class ApiClient {
       try {
         data = jsonDecode(text);
       } catch (_) {}
-      final fallback = res.statusCode >= 500 ? 'Сервер недоступен, попробуйте позже' : 'Ошибка ${res.statusCode}';
-      throw ApiException(res.statusCode, messageFrom(data is Map ? data['detail'] : null, fallback));
+      throw ApiException(res.statusCode, data is Map ? data['detail'] : null);
     }
     return text.isEmpty ? null : jsonDecode(text);
   }

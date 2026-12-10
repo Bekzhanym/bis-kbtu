@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DICTS, translate } from './i18nCore'
+import { DICTS, translate, type Key } from './i18nCore'
 
 describe('i18n (24B032166)', () => {
   it('translates into Kazakh and English', () => {
@@ -11,8 +11,8 @@ describe('i18n (24B032166)', () => {
 
 describe('dictionaries are complete', () => {
   it.each(['kk', 'en'] as const)('%s has every key', (lang) => {
-    const missing = Object.keys(DICTS.ru).filter((k) => !(k in DICTS[lang]))
-    expect(missing).toEqual([])
+    expect(Object.keys(DICTS[lang]).sort()).toEqual(Object.keys(DICTS.ru).sort())
+    for (const value of Object.values(DICTS[lang])) expect(value.trim()).not.toBe('')
   })
 })
 
@@ -25,5 +25,12 @@ describe('placeholders', () => {
   it('fills values in', () => {
     expect(translate('en', 'kaspi.importN', { n: 3 })).toBe('Import 3')
     expect(translate('kk', 'v.maxLen', { max: 50 })).toBe('50 таңбадан аспауы керек')
+  })
+})
+
+describe('safe dictionary lookups', () => {
+  it('returns an unknown key even with interpolation and prototype names', () => {
+    expect(translate('en', 'absent.key' as Key, { n: 1 })).toBe('absent.key')
+    expect(translate('kk', 'constructor' as Key)).toBe('constructor')
   })
 })

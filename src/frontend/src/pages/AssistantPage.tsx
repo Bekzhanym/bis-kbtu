@@ -3,9 +3,10 @@ import { api } from '../api/client'
 import { Alert } from '../components/Field'
 import { useI18n } from '../lib/i18n'
 import { assistantQuestions, assistantTopics, type AssistantTopic } from '../lib/assistantQuestions'
+import { errorText, msg, showText, type UiText } from '../lib/messages'
 import { useLoad } from '../lib/useLoad'
 
-type Msg = { role: 'user' | 'assistant' | 'error'; text: string }
+type Msg = { role: 'user' | 'assistant' | 'error'; text: UiText }
 
 export function AssistantPage() {
   const { lang, t } = useI18n()
@@ -29,10 +30,11 @@ export function AssistantPage() {
     setMessages((m) => [...m, { role: 'user', text: q }])
     setBusy(true)
     try {
-      const res = await api.ask(q)
-      setMessages((m) => [...m, { role: 'assistant', text: res.answer }])
+      const res = await api.ask(q, lang)
+      const answer = res.notice === 'empty_answer' ? msg('assistant.noAnswer') : res.answer
+      setMessages((m) => [...m, { role: 'assistant', text: answer }])
     } catch (e) {
-      setMessages((m) => [...m, { role: 'error', text: (e as Error).message }])
+      setMessages((m) => [...m, { role: 'error', text: errorText(e) }])
     } finally {
       setBusy(false)
     }
@@ -53,6 +55,8 @@ export function AssistantPage() {
           <p className="muted">{t('assistant.intro')}</p>
         </div>
       </div>
+      {status.error && <Alert>{status.error}</Alert>}
+      {status.loading && <p role="status">{t('common.loading')}</p>}
       {status.data && !status.data.enabled && (
         <Alert kind="warning">{t('assistant.disabled')}</Alert>
       )}
@@ -60,7 +64,7 @@ export function AssistantPage() {
       <section className="section chat">
         <div className="chat-log" aria-live="polite">
           {messages.map((m, i) => (
-            <div key={i} className={`bubble bubble-${m.role}`}>{m.text}</div>
+            <div key={i} className={`bubble bubble-${m.role}`}>{showText(m.text)}</div>
           ))}
           {busy && <div className="bubble bubble-assistant typing" aria-label={t('assistant.thinking')}><span /><span /><span /></div>}
           <div ref={end} />

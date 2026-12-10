@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../validation.dart';
@@ -18,10 +19,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  String? _error;
+  Object? _error;
   bool _busy = false;
+  bool _submitted = false;
 
   Future<void> _submit() async {
+    _submitted = true;
     setState(() => _error = null);
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
@@ -29,7 +32,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await widget.auth.register(_name.text, _email.text, _password.text);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -37,43 +40,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Регистрация')),
+        appBar: AppBar(actions: const [LanguageMenu()], title: Text(context.tr(Msg.registerTitle))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
-            const Text('Новый аккаунт получает роль «участник». Права администратора выдаёт админ семьи.',
-                style: TextStyle(color: muted)),
+            Text(context.tr(Msg.registerHint),
+                style: const TextStyle(color: muted)),
             const SizedBox(height: 20),
             if (_error != null) ...[ErrorBox(_error!), const SizedBox(height: 16)],
             Form(
               key: _form,
+              autovalidateMode: _submitted ? AutovalidateMode.always : AutovalidateMode.disabled,
               child: Column(children: [
                 TextFormField(
                     controller: _name,
-                    decoration: const InputDecoration(labelText: 'Имя и фамилия'),
-                    validator: (v) => validateName(v ?? '')),
+                    decoration: InputDecoration(labelText: context.tr(Msg.fullName)),
+                    validator: (v) => validateName(v ?? '', language: context.language)),
                 const SizedBox(height: 16),
                 TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (v) => validateEmail(v ?? '')),
+                    decoration: InputDecoration(labelText: context.tr(Msg.email)),
+                    validator: (v) => validateEmail(v ?? '', language: context.language)),
                 const SizedBox(height: 16),
                 TextFormField(
                     controller: _password,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                        labelText: 'Пароль', helperText: 'Минимум 8 символов, буквы и цифры'),
-                    validator: (v) => validatePassword(v ?? '')),
+                    decoration: InputDecoration(
+                        labelText: context.tr(Msg.password), helperText: context.tr(Msg.passwordHint)),
+                    validator: (v) => validatePassword(v ?? '', language: context.language)),
                 const SizedBox(height: 16),
                 TextFormField(
                     controller: _confirm,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Повторите пароль'),
-                    validator: (v) => v == _password.text ? null : 'Пароли не совпадают'),
+                    decoration: InputDecoration(labelText: context.tr(Msg.confirmPassword)),
+                    validator: (v) => v == _password.text ? null : context.tr(Msg.passwordMismatch)),
               ]),
             ),
             const SizedBox(height: 24),
-            FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Создаём…' : 'Создать аккаунт')),
+            FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? context.tr(Msg.creating) : context.tr(Msg.createAccount))),
           ]),
         ),
       );

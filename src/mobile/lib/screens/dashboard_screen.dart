@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../format.dart';
@@ -43,15 +44,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           await _report;
         },
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
-          Text('Привет, ${widget.user.firstName}', style: Theme.of(context).textTheme.headlineMedium),
-          const Text('Сводка семейного бюджета за месяц', style: TextStyle(color: muted)),
+          Text(context.tr(Msg.greeting, {'name': widget.user.firstName}), style: Theme.of(context).textTheme.headlineMedium),
+          Text(context.tr(Msg.summary), style: const TextStyle(color: muted)),
           const SizedBox(height: 12),
           MonthPicker(month: widget.month, onChanged: widget.onMonth),
           const SizedBox(height: 12),
           FutureBuilder<MonthlyReport>(
             future: _report,
             builder: (context, snap) {
-              if (snap.hasError) return ErrorBox(snap.error.toString(), onRetry: () => setState(_load));
+              if (snap.hasError) return ErrorBox(snap.error!, onRetry: () => setState(_load));
               if (!snap.hasData) {
                 return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
               }
@@ -67,16 +68,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: const BoxDecoration(
                           color: Color(0xFFFFF4DC), border: Border(left: BorderSide(color: amber, width: 6))),
-                      child: Text('Лимит «${c.name}» превышен на ${kzt(c.spent - (c.limit ?? 0))}',
+                      child: Text(context.tr(Msg.limitExceeded, {
+                        'category': categoryLabel(c.categoryId, c.name, context.language, isSeed: c.isSeedCategory),
+                        'amount': kzt(c.spent - (c.limit ?? 0), context.language),
+                      }),
                           style: const TextStyle(color: Color(0xFF8A5100), fontWeight: FontWeight.w600)),
                     ),
                   ),
                 const SizedBox(height: 8),
-                Text('Лимиты по категориям', style: Theme.of(context).textTheme.titleMedium),
+                Text(context.tr(Msg.categoryLimits), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 12),
                 if (r.categories.isEmpty)
-                  const EmptyState(icon: '🧾', title: 'В этом месяце расходов нет',
-                      text: 'Нажмите «+ Расход» или перейдите стрелками в другой месяц.')
+                  EmptyState(icon: '🧾', title: context.tr(Msg.emptyMonth),
+                      text: context.tr(Msg.emptyDashboardHint))
                 else
                   for (final c in r.categories) Padding(padding: const EdgeInsets.only(bottom: 18), child: LimitBar(c)),
               ]);
@@ -105,9 +109,9 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        _row('Потрачено семьёй', kzt(r.totalSpent)),
-        _row('Мои расходы', kzt(r.mySpent)),
-        _row('Сумма лимитов', kzt(r.totalLimit)),
-        _row('Остаток', kzt(r.remaining), strong: true, bad: r.remaining < 0),
+        _row(context.tr(Msg.familySpent), kzt(r.totalSpent, context.language)),
+        _row(context.tr(Msg.mySpent), kzt(r.mySpent, context.language)),
+        _row(context.tr(Msg.totalLimits), kzt(r.totalLimit, context.language)),
+        _row(context.tr(Msg.remaining), kzt(r.remaining, context.language), strong: true, bad: r.remaining < 0),
       ]);
 }

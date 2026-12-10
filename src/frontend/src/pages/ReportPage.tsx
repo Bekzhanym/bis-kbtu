@@ -2,7 +2,8 @@ import { api } from '../api/client'
 import { useI18n } from '../lib/i18n'
 import { Alert, ProgressPanel } from '../components/Field'
 import { MonthPicker } from '../components/MonthPicker'
-import { kzt, monthLabel, monthStart } from '../lib/format'
+import { categoryLabel } from '../lib/categories'
+import { kzt, monthLabel, monthStart, percent } from '../lib/format'
 import { downloadMonthlyReport } from '../lib/reportCsv'
 import { useLoad } from '../lib/useLoad'
 import { useMonth } from '../lib/useMonth'
@@ -52,7 +53,7 @@ export function ReportPage() {
                     const pct = c.monthly_limit ? (Number(c.spent) / Number(c.monthly_limit)) * 100 : null
                     return (
                       <tr key={c.category_id} className={c.over_limit ? 'row-bad' : ''}>
-                        <td>{c.category_name}</td>
+                        <td>{categoryLabel(c)}</td>
                         <td className="num">{kzt(c.spent)}</td>
                         <td className="num">{kzt(c.monthly_limit)}</td>
                         <td className="num">{kzt(c.remaining)}</td>
@@ -60,7 +61,7 @@ export function ReportPage() {
                           {pct === null ? <span className="badge">{t('common.noLimit')}</span> : (
                             <div className="usage">
                               <div className="bar small-bar"><div className={`bar-fill ${c.over_limit ? 'bad' : pct > 80 ? 'warn' : ''}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                              <span className={c.over_limit ? 'badge badge-bad' : 'badge badge-ok'}>{Math.round(pct)}%</span>
+                              <span className={c.over_limit ? 'badge badge-bad' : 'badge badge-ok'}>{percent(Math.round(pct))}</span>
                             </div>
                           )}
                         </td>
@@ -84,7 +85,7 @@ export function ReportPage() {
                   <tbody>
                     {cmp.categories.map((c) => (
                       <tr key={c.category_id}>
-                        <td>{c.category_name}</td>
+                        <td>{categoryLabel(c)}</td>
                         <td className="num">{kzt(c.prev_spent)}</td>
                         <td className="num">{kzt(c.spent)}</td>
                         <td className="num"><Diff diff={c.diff} pct={c.diff_pct} /></td>
@@ -138,7 +139,7 @@ function Diff({ diff, pct }: { diff: string; pct: number | null }) {
   const sign = n > 0 ? '+' : '−'
   return (
     <span className={n > 0 ? 'diff-up' : 'diff-down'}>
-      {sign}{kzt(Math.abs(n))}{pct !== null && ` (${sign}${Math.abs(pct)}%)`}
+      {sign}{kzt(Math.abs(n))}{pct !== null && ` (${percent(pct, true)})`}
     </span>
   )
 }

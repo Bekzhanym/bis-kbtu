@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../format.dart';
@@ -19,7 +20,7 @@ class ExpensesScreen extends StatefulWidget {
 
 class _ExpensesScreenState extends State<ExpensesScreen> {
   List<Expense>? _rows;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -42,7 +43,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       final rows = await widget.api.expenses(widget.month);
       if (mounted) setState(() => _rows = rows);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e);
     }
   }
 
@@ -51,12 +52,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     setState(() => _rows!.remove(t));
     try {
       await widget.api.deleteExpense(t.id);
+      if (!mounted) return;
       messenger.showSnackBar(SnackBar(
-        content: Text('Расход ${kzt(t.amount)} (${t.categoryName}) удалён'),
+        content: Text(context.tr(Msg.expenseDeleted, {
+          'category': categoryLabel(t.categoryId, t.categoryName, context.language, isSeed: t.isSeedCategory),
+          'amount': kzt(t.amount, context.language),
+        })),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 8),
         action: SnackBarAction(
-          label: 'Отменить',
+          label: context.tr(Msg.undo),
           onPressed: () async {
             await widget.api.addExpense(categoryId: t.categoryId, amount: t.amount.toStringAsFixed(2), date: t.date, note: t.note);
             _load();
@@ -64,7 +69,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         ),
       ));
     } catch (e) {
-      if (mounted) showToast(context, e.toString(), error: true);
+      if (mounted) showToast(context, errorText(e, context.language), error: true);
       _load();
     }
   }
@@ -76,8 +81,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
-        Text('Расходы', style: Theme.of(context).textTheme.headlineMedium),
-        const Text('Ваши расходы. Заметки видны только вам.', style: TextStyle(color: muted)),
+        Text(context.tr(Msg.expenses), style: Theme.of(context).textTheme.headlineMedium),
+        Text(context.tr(Msg.expensesHint), style: const TextStyle(color: muted)),
         const SizedBox(height: 12),
         MonthPicker(month: widget.month, onChanged: widget.onMonth),
         const SizedBox(height: 8),
@@ -85,7 +90,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         if (rows == null && _error == null)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
         if (rows != null && rows.isEmpty)
-          const EmptyState(icon: '🧾', title: 'В этом месяце расходов нет', text: 'Добавьте первый расход кнопкой «+ Расход».'),
+          EmptyState(icon: '🧾', title: context.tr(Msg.emptyMonth), text: context.tr(Msg.emptyExpensesHint)),
         if (rows != null && rows.isNotEmpty) ...[
           for (final t in rows)
             Dismissible(
@@ -101,19 +106,20 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(backgroundColor: grey, child: Text(categoryIcon(t.categoryName))),
-                title: Text(t.categoryName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text([dateLabel(t.date), if (t.note != null) t.note!].join(' · '),
+                title: Text(categoryLabel(t.categoryId, t.categoryName, context.language, isSeed: t.isSeedCategory),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text([dateLabel(t.date, context.language), if (t.note != null) t.note!].join(' · '),
                     maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Text(kzt(t.amount), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                trailing: Text(kzt(t.amount, context.language), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
             ),
           const Divider(),
           Row(children: [
-            Expanded(child: Text('Итого: ${rows.length} записей', style: const TextStyle(fontWeight: FontWeight.w700))),
-            Text(kzt(total), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Expanded(child: Text(context.tr(Msg.entries, {'count': rows.length}), style: const TextStyle(fontWeight: FontWeight.w700))),
+            Text(kzt(total, context.language), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ]),
           const SizedBox(height: 4),
-          const Text('Смахните влево, чтобы удалить.', style: TextStyle(color: muted, fontSize: 13)),
+          Text(context.tr(Msg.swipe), style: const TextStyle(color: muted, fontSize: 13)),
         ],
       ]),
     );

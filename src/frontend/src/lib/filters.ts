@@ -1,5 +1,6 @@
 import type { Transaction } from '../api/types'
-import { tt, type Key } from './i18nCore'
+import { categoryLabel } from './categories'
+import { getCurrentLang, tt, type Key, type Lang } from './i18nCore'
 
 export type Sort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
 
@@ -7,11 +8,11 @@ export const SORTS: Sort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_as
 export const sortKey = (s: Sort): Key => `sort.${s}`
 
 /** Text search over what the user can see: category, member name and their own notes. */
-export function matchesSearch(t: Transaction, search: string): boolean {
+export function matchesSearch(t: Transaction, search: string, lang: Lang = getCurrentLang()): boolean {
   const q = search.trim().toLowerCase()
   if (!q) return true
   const note = t.is_mine ? t.note ?? '' : '' // never search inside hidden notes
-  return [t.category_name, t.user_full_name, note].some((s) => s.toLowerCase().includes(q))
+  return [categoryLabel(t, lang), t.category_name, t.user_full_name, note].some((s) => s.toLowerCase().includes(q))
 }
 
 export function sortTransactions(rows: Transaction[], sort: Sort): Transaction[] {

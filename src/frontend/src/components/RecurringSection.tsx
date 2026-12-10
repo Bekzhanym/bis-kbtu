@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Category, Recurring } from '../api/types'
-import { categoryIcon } from '../lib/categories'
+import { categoryIcon, categoryLabel } from '../lib/categories'
 import { dateLabel, kzt } from '../lib/format'
 import { useI18n } from '../lib/i18n'
-import { fill } from '../lib/notifications'
+import { errorText, msg } from '../lib/messages'
+import type { Key } from '../lib/i18nCore'
 import { useLoad } from '../lib/useLoad'
 import { hasErrors, normalizeAmount, validateRecurring, type Errors } from '../lib/validation'
-import { Field, MoneyInput } from './Field'
+import { Alert, Field, MoneyInput } from './Field'
 import { EmptyState, useToast } from './Feedback'
 
 const EMPTY = { category_id: '', amount: '', day_of_month: '1', note: '' }
@@ -31,15 +32,15 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
   }
 
   /** Runs a request, shows the result and reloads. Returns false if the request failed. */
-  async function run(action: () => Promise<unknown>, done: string): Promise<boolean> {
+  async function run(action: () => Promise<unknown>, done: Key): Promise<boolean> {
     try {
       await action()
-      toast(done)
+      toast(msg(done))
       await list.reload()
       onChanged() // today's payment may already have been created
       return true
     } catch (e) {
-      toast((e as Error).message, { kind: 'error' })
+      toast(errorText(e), { kind: 'error' })
       return false
     }
   }
@@ -68,14 +69,14 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
       day_of_month: Number(form.day_of_month), note: form.note.trim() || null,
     }
     const ok = editingId === null
-      ? await run(() => api.createRecurring(data), t('rec.added'))
-      : await run(() => api.updateRecurring(editingId, data), t('rec.updated'))
+      ? await run(() => api.createRecurring(data), 'rec.added')
+      : await run(() => api.updateRecurring(editingId, data), 'rec.updated')
     if (ok) closeForm()
   }
 
   async function remove(r: Recurring) {
     if (!window.confirm(t('rec.confirmDelete'))) return
-    await run(() => api.deleteRecurring(r.recurring_id), t('rec.deleted'))
+    await run(() => api.deleteRecurring(r.recurring_id), 'rec.deleted')
     if (editingId === r.recurring_id) closeForm()
   }
 
@@ -100,7 +101,7 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
           <Field label={t('rec.category')} error={errors.category_id}>
             <select value={form.category_id} onChange={set('category_id')}>
               <option value="">{t('rec.choose')}</option>
-              {options.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
+              {options.map((c) => <option key={c.category_id} value={c.category_id}>{categoryLabel(c)}</option>)}
             </select>
           </Field>
           <Field label={t('rec.amount')} error={errors.amount}>
@@ -119,7 +120,9 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
         </form>
       )}
 
-      {!list.loading && rows.length === 0 && !open && (
+      {!list.data && list.loading && <p className="muted small">{t('common.loading')}</p>}
+      {list.error && <Alert>{list.error}</Alert>}
+      {!list.loading && !list.error && rows.length === 0 && !open && (
         <EmptyState icon="🔁" title={t('rec.emptyTitle')} text={t('rec.emptyText')} />
       )}
       <ul className="list">
@@ -127,15 +130,15 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
           <li key={r.recurring_id} className={`rec-row ${r.is_active ? '' : 'row-muted'}`}>
             <span className="cat-badge" aria-hidden>{categoryIcon(r.category_name)}</span>
             <div className="grow">
-              <b>{r.note ?? r.category_name}</b>
+              <b>{r.note ?? categoryLabel(r)}</b>
               <span className="muted small">
-                {r.category_name} · {fill(t('rec.everyDay'), { day: String(r.day_of_month) })}{r.is_active ? '' : ` · ${t('rec.paused')}`}
+                {categoryLabel(r)} · {t('rec.everyDay', { day: r.day_of_month })}{r.is_active ? '' : ` · ${t('rec.paused')}`}
               </span>
               {r.is_active && !r.category_active && <span className="rec-warn small">⚠️ {t('rec.categoryOff')}</span>}
               {r.is_active && r.category_active && r.next_payment_date && (
                 <span className="muted small">
                   {r.charged_this_month && <span className="badge badge-ok">✓ {t('rec.chargedThisMonth')}</span>}{' '}
-                  {fill(t('rec.next'), { date: dateLabel(r.next_payment_date) })}
+                  {t('rec.next', { date: dateLabel(r.next_payment_date) })}
                 </span>
               )}
             </div>
@@ -144,7 +147,7 @@ export function RecurringSection({ categories, onChanged }: { categories: Catego
               <button className="btn btn-ghost btn-sm" onClick={() => startEdit(r)}>{t('rec.edit')}</button>
               <button className="btn btn-ghost btn-sm" onClick={() => run(
                 () => api.updateRecurring(r.recurring_id, { is_active: !r.is_active }),
-                r.is_active ? t('rec.toastPaused') : t('rec.toastResumed'))}>
+                r.is_active ? 'rec.toastPaused' : 'rec.toastResumed')}>
                 {r.is_active ? t('rec.pause') : t('rec.resume')}
               </button>
               <button className="btn btn-danger btn-sm" onClick={() => remove(r)}>{t('rec.delete')}</button>

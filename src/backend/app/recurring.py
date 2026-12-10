@@ -63,7 +63,7 @@ def run_due(db: Session, today: date | None = None) -> int:
                                    f"skipped:{rec.recurring_id}:{key_month}")
             continue
         t = models.Transaction(user_id=rec.user_id, category_id=rec.category_id, amount=rec.amount,
-                               transaction_date=charge_date, note=rec.note or "Регулярный платёж")
+                               transaction_date=charge_date, note=rec.note)
         db.add(t)
         db.flush()
         db.add(models.RecurringRun(recurring_id=rec.recurring_id, month_start=month, transaction_id=t.transaction_id))

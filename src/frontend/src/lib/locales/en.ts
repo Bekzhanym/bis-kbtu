@@ -1,6 +1,17 @@
+import { finance } from './finance'
+import { management } from './management'
 import type { Key } from './ru'
 
 export const en: Record<Key, string> = {
+  ...finance.en,
+  ...management.en,
+  'err.unexpected': 'The request failed. Please try again.',
+  'err.invalid': 'Check the values you entered.',
+  'err.missingRecord': 'The requested record could not be found.',
+  'err.forbidden': 'You do not have access to this action.',
+  'err.unavailable': 'The service is temporarily unavailable. Please try again later.',
+  'err.monthStart': 'Choose the first day of the month.',
+  'err.minLen': 'Enter at least {min} characters.',
   'app.title': 'Family budget',
   'nav.home': 'Home', 'nav.transactions': 'Expenses', 'nav.report': 'Report', 'nav.assistant': 'Assistant', 'nav.admin': 'Manage', 'nav.profile': 'Profile',
   'header.logout': 'Log out', 'header.language': 'Language',
@@ -41,7 +52,7 @@ export const en: Record<Key, string> = {
   'v.dayRange': 'Day from 1 to 28', 'v.dateFuture': 'Date is in the future: this expense has not happened yet',
   'v.positive': 'Enter a positive number', 'v.range': '“From” is greater than “to”',
 
-  'err.offline': 'Server is unavailable. Is the backend running?',
+  'err.offline': 'Could not reach the server. Check your connection and try again.',
   'err.badLogin': 'Wrong email or password', 'err.emailTaken': 'This email is already registered',
   'err.session': 'Your session has expired, please log in again', 'err.adminOnly': 'Admin rights required',
   'err.wrongPassword': 'Current password is incorrect', 'err.categoryInactive': 'Category does not exist or is turned off',
@@ -73,11 +84,11 @@ export const en: Record<Key, string> = {
   'badge.inBudget.title': 'Within budget', 'badge.inBudget.desc': 'No category went over its limit',
   'badge.discipline.title': 'Iron discipline', 'badge.discipline.desc': 'Every category used at most 80% of its limit',
   'badge.saver.title': 'Saver', 'badge.saver.desc': 'The family spent 10% less than last month',
-  'badge.daysLeft': '{n} more days', 'badge.streakNow': '{n} of 3 so far', 'badge.streakDays': '{n} days in a row',
+  'badge.daysLeft': 'Days left: {n}', 'badge.streakNow': '{n} of 3 so far', 'badge.streakDays': '{n} days in a row',
   'badge.overCount': 'over limit: {n}', 'badge.noLimits': 'no limits this month', 'badge.noPrev': 'no data for last month',
   'badge.now': 'now {value}',
   'ach.title': 'This month’s achievements', 'ach.count': '{n} of {total}', 'ach.scoreAria': 'Budget health: {score} of 100',
-  'ach.of100': 'of 100', 'ach.toNext': '{n} points to “{level}”', 'ach.max': 'Top level, keep it up!',
+  'ach.of100': 'of 100', 'ach.toNext': 'Points needed for “{level}”: {n}', 'ach.max': 'Top level, keep it up!',
   'ach.rules': 'Points: 70 for keeping limits and 30 for earned badges.', 'ach.earned': 'earned',
 
   'kaspi.help': 'In the Kaspi app: Kaspi Gold → Statement → pick a period → Send PDF. Upload the file here. You will see the list first and decide what to import: nothing is saved without your confirmation.',
@@ -105,7 +116,7 @@ export const en: Record<Key, string> = {
   'split.total': 'Receipt total:', 'split.save': 'Save receipt',
 
   'tg.title': 'Telegram notifications',
-  'tg.help': 'The bot writes when 80% of a category limit is spent and when the limit is exceeded. The person who added the expense and the family admins get the messages.',
+  'tg.help': 'The bot notifies the person who recorded the expense and the family admins when spending reaches 80% of a category limit or exceeds the limit.',
   'tg.groupHint': 'You can also add the bot to a family group chat: send there', 'tg.code': 'CODE',
   'tg.notConfigured': 'The bot is not configured on the server yet (no TELEGRAM_BOT_TOKEN).', 'tg.connected': 'Connected',
   'tg.sendExamples': 'Send sample notifications', 'tg.sent': 'Samples sent: {n}. Check Telegram.',
@@ -166,6 +177,7 @@ export const en: Record<Key, string> = {
   'admin.addCategory': 'Add category', 'admin.members': 'Family members',
   'admin.membersHelp': 'Emails are visible only to the admin, for managing accounts.', 'admin.colName': 'Name', 'admin.you': '(you)',
   'admin.makeMember': 'Make member', 'admin.makeAdmin': 'Make admin',
+  'assistant.noAnswer': 'The assistant could not answer. Try rephrasing your question.',
   'assistant.intro': 'The assistant uses family totals, category limits and your own expenses.',
   'assistant.suggestions': 'Suggested questions',
   'assistant.disabled': 'Set GEMINI_API_KEY on the server to enable the assistant.',

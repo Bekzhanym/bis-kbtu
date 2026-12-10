@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Alert, Field } from '../components/Field'
 import { Header } from '../components/Layout'
 import { useI18n } from '../lib/i18n'
+import { errorText, type UiText } from '../lib/messages'
 import { hasErrors, validateLogin, type Errors } from '../lib/validation'
 
 export function LoginPage() {
@@ -13,7 +14,7 @@ export function LoginPage() {
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [form, setForm] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState<Errors>({})
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [serverError, setServerError] = useState<UiText | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent) {
@@ -27,7 +28,7 @@ export function LoginPage() {
       await login(form.email, form.password)
       navigate(from, { replace: true })
     } catch (err) {
-      setServerError((err as Error).message)
+      setServerError(errorText(err))
     } finally {
       setBusy(false)
     }
@@ -41,7 +42,7 @@ export function LoginPage() {
         <h1>{t('login.title')}</h1>
         <p className="muted">{t('login.subtitle')}</p>
         {serverError && <Alert>{serverError}</Alert>}
-        <Field label="Email" error={errors.email}>
+        <Field label={t('common.email')} error={errors.email}>
           <input type="email" autoComplete="email" value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>

@@ -11,7 +11,7 @@ export function Header() {
     <header className="topbar">
       <div className="topbar-inner">
         <NavLink to="/" className="brand">
-          Family Budget
+          {t('app.title')}
         </NavLink>
         <div className="user-box">
           <LanguageSwitcher />

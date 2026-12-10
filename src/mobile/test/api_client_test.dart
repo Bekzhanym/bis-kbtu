@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:family_budget/api/api_client.dart';
 import 'package:family_budget/format.dart';
+import 'package:family_budget/messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -100,5 +101,33 @@ void main() {
     expect(monthLabel(DateTime(2026, 10)), 'Октябрь 2026');
     expect(categoryIcon('Food'), '🛒');
     expect(categoryIcon('Other'), '💳');
+    expect(kzt(1234.5, 'en'), '₸1,234.50');
+    expect(monthLabel(DateTime(2026, 10), 'kk'), 'Қазан 2026');
+  });
+
+  test('localizes known and unknown errors without exposing server details', () {
+    final error = ApiException(401, 'Invalid email or password');
+    expect(error.localized('kk'), Msg.badLogin.kk);
+    expect(error.localized('en'), Msg.badLogin.en);
+    expect(ApiException(400, 'unexpected server text').localized('kk'), 'Сұрау орындалмады (HTTP 400)');
+  });
+
+  test('translates only the seeded categories and preserves renamed or custom ones', () {
+    expect(categoryLabel(1, 'Food', 'ru', isSeed: true), 'Питание');
+    expect(categoryLabel(1, 'Food', 'kk', isSeed: true), 'Тамақтану');
+    expect(categoryLabel(1, 'Үйге', 'en', isSeed: true), 'Үйге');
+    expect(categoryLabel(1, 'Food', 'kk', isSeed: false), 'Food');
+    expect(categoryLabel(24, 'Food', 'ru', isSeed: false), 'Food');
+  });
+
+  test('all locale messages preserve template fields', () {
+    final parameter = RegExp(r'\{\w+\}');
+    List<String> fields(String text) => parameter.allMatches(text).map((m) => m[0]!).toList()..sort();
+    for (final message in Msg.values) {
+      for (final text in [message.en, message.ru, message.kk]) {
+        expect(text.trim(), isNotEmpty, reason: message.name);
+        expect(fields(text), fields(message.en), reason: message.name);
+      }
+    }
   });
 }

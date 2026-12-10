@@ -51,7 +51,7 @@ def monthly_report(month: date = Query(..., description="Any date in the month, 
         if not c.is_active and not spent and lim is None and my_lim is None:
             continue
         categories.append(schemas.CategoryReport(
-            category_id=c.category_id, category_name=c.category_name, monthly_limit=lim, spent=spent,
+            category_id=c.category_id, category_name=c.category_name, is_seed_category=c.is_seed_category, monthly_limit=lim, spent=spent,
             remaining=(lim - spent) if lim is not None else None,
             over_limit=lim is not None and spent > lim,
             my_spent=mine, my_limit=my_lim,
@@ -91,7 +91,7 @@ def compare_months(month: date = Query(..., description="Any date in the month, 
         if not a and not b:
             continue
         categories.append(schemas.CategoryCompare(
-            category_id=c.category_id, category_name=c.category_name,
+            category_id=c.category_id, category_name=c.category_name, is_seed_category=c.is_seed_category,
             spent=a, prev_spent=b, diff=a - b, diff_pct=_pct(a, b),
         ))
     total, prev_total = sum(now.values(), Decimal(0)), sum(before.values(), Decimal(0))

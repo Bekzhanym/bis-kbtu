@@ -91,6 +91,7 @@ class RoleUpdate(BaseModel):
 class CategoryOut(ORM):
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     description: str | None
     is_active: bool
 
@@ -134,6 +135,7 @@ class TransactionOut(BaseModel):
     user_full_name: str
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     amount: Decimal
     transaction_date: date
     note: str | None
@@ -155,6 +157,7 @@ class BudgetOut(BaseModel):
     budget_id: int
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     month_start: date
     monthly_limit: Decimal
 
@@ -175,6 +178,7 @@ class PersonalBudgetOut(BaseModel):
     personal_budget_id: int
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     month_start: date
     monthly_limit: Decimal
     spent: Decimal
@@ -185,6 +189,7 @@ class PersonalBudgetOut(BaseModel):
 class CategoryReport(BaseModel):
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     monthly_limit: Decimal | None
     spent: Decimal
     remaining: Decimal | None
@@ -215,6 +220,7 @@ class MonthlyReport(BaseModel):
 class CategoryCompare(BaseModel):
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     spent: Decimal
     prev_spent: Decimal
     diff: Decimal
@@ -256,6 +262,7 @@ class RecurringOut(BaseModel):
     recurring_id: int
     category_id: int
     category_name: str
+    is_seed_category: bool = False
     amount: Decimal
     day_of_month: int
     note: str | None
@@ -352,8 +359,10 @@ class ImportConfirm(BaseModel):
 
 # ---------- AI assistant ----------
 class AssistantIn(BaseModel):
+    language: Literal["en", "ru", "kk"] | None = None
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=500)]
 
 
 class AssistantOut(BaseModel):
     answer: str
+    notice: Literal["empty_answer"] | None = None

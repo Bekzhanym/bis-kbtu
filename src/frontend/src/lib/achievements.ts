@@ -1,6 +1,7 @@
 // Gamification: badges and a "budget health" score computed from the month's data.
 // Nothing is stored: every badge is recalculated from the report, so it is always honest.
 import type { MonthCompare, MonthlyReport, Transaction } from '../api/types'
+import { percent } from './format'
 import { tt, type Key } from './i18nCore'
 
 export type Badge = {
@@ -78,7 +79,7 @@ export function computeBadges(report: MonthlyReport, compare: MonthCompare | nul
     {
       id: 'saver', icon: '💰', title: tt('badge.saver.title'), description: tt('badge.saver.desc'),
       earned: drop !== null && drop >= 10, progress: drop === null ? 0 : clamp01(drop / 10),
-      hint: drop === null ? tt('badge.noPrev') : drop < 10 ? tt('badge.now', { value: `${drop > 0 ? '−' : '+'}${Math.abs(drop)}%` }) : undefined,
+      hint: drop === null ? tt('badge.noPrev') : drop < 10 ? tt('badge.now', { value: percent(-drop, true) }) : undefined,
     },
   ]
 }

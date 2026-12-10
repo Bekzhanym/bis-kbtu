@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useI18n } from '../lib/i18n'
+import { errorText, msg as message, type UiText } from '../lib/messages'
 import { api, tokenStore } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { Alert, Field } from '../components/Field'
@@ -7,7 +8,7 @@ import { NotificationSettingsCard } from '../components/NotificationSettingsCard
 import { TelegramCard } from '../components/TelegramCard'
 import { hasErrors, validatePasswordChange, validateProfile, type Errors } from '../lib/validation'
 
-type Msg = { kind: 'success' | 'error'; text: string } | null
+type Msg = { kind: 'success' | 'error'; text: UiText } | null
 
 export function ProfilePage() {
   const { t } = useI18n()
@@ -30,9 +31,9 @@ export function ProfilePage() {
       const u = await api.updateMe({ full_name: profile.full_name.trim(), email: profile.email.trim().toLowerCase() })
       setUser(u)
       setProfile({ full_name: u.full_name, email: u.email })
-      setPMsg({ kind: 'success', text: t('profile.updated') })
+      setPMsg({ kind: 'success', text: message('profile.updated') })
     } catch (err) {
-      setPMsg({ kind: 'error', text: (err as Error).message })
+      setPMsg({ kind: 'error', text: errorText(err) })
     }
   }
 
@@ -47,9 +48,9 @@ export function ProfilePage() {
       const res = await api.changePassword(pwd.current, pwd.next)
       tokenStore.set(res.access_token, res.refresh_token)
       setPwd({ current: '', next: '', confirm: '' })
-      setWMsg({ kind: 'success', text: t('profile.passwordChanged') })
+      setWMsg({ kind: 'success', text: message('profile.passwordChanged') })
     } catch (err) {
-      setWMsg({ kind: 'error', text: (err as Error).message })
+      setWMsg({ kind: 'error', text: errorText(err) })
     }
   }
 
@@ -68,7 +69,7 @@ export function ProfilePage() {
           <Field label={t('register.name')} error={pErrors.full_name}>
             <input value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} />
           </Field>
-          <Field label="Email" error={pErrors.email} hint={t('profile.emailHint')}>
+          <Field label={t('common.email')} error={pErrors.email} hint={t('profile.emailHint')}>
             <input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
           </Field>
           <button className="btn btn-primary">{t('common.save')}</button>

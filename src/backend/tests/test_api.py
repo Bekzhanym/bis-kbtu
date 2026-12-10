@@ -350,6 +350,20 @@ def test_recurring_validation_and_privacy(client, member, admin):
     assert client.delete(f"/api/recurring/{rid}", headers=member).status_code == 204
 
 
+def test_recurring_notes_preserve_user_text_and_absence(client, member):
+    from datetime import date
+
+    from app.database import SessionLocal
+    from app.recurring import run_due
+
+    for note in [None, "Регулярный платёж"]:
+        _add_recurring(client, member, 28, note=note)
+    with SessionLocal() as db:
+        assert run_due(db, date(2030, 3, 28)) == 2
+    rows = client.get("/api/transactions?month=2030-03-01", headers=member).json()
+    assert {row["note"] for row in rows} == {None, "Регулярный платёж"}
+
+
 # ---------- Telegram reports: /week /month /year /limits (24B032028) ----------
 def test_period_ranges():
     from datetime import date
@@ -472,6 +486,26 @@ def test_assistant_answers_with_family_context(client, member, ai):
     assert "@" not in system and "секретная" not in system and "Supermarket" not in system
 
 
+@pytest.mark.parametrize(("lang", "expected"), [("kk", "казахском"), ("en", "английском"), ("ru", "русском")])
+def test_assistant_uses_ui_language(client, member, ai, lang, expected):
+    question = "Compare our spending."
+    reply = client.post("/api/assistant", json={"question": question, "language": lang}, headers=member)
+    assert reply.status_code == 200
+    system, sent_question = ai[0]
+    assert sent_question == question and f"Отвечай на {expected} языке" in system
+    assert "@" not in system and "Supermarket" not in system
+
+
+def test_assistant_empty_reply_and_language_validation(client, member, monkeypatch, ai):
+    from app import assistant
+    monkeypatch.setattr(assistant, "call_gemini", lambda *_: "")
+    for lang in ("kk", "en", "ru"):
+        reply = client.post("/api/assistant", json={"question": "Budget?", "language": lang}, headers=member)
+        assert reply.json() == {"answer": assistant.EMPTY_ANSWER[lang], "notice": "empty_answer"}
+    reply = client.post("/api/assistant", json={"question": "Budget?", "language": "xx"}, headers=member)
+    assert reply.status_code == 422
+
+
 def test_assistant_validation_and_rate_limit(client, member, ai):
     assert client.post("/api/assistant", json={"question": "x"}, headers=member).status_code == 422
     assert client.post("/api/assistant", json={"question": "a" * 501}, headers=member).status_code == 422
@@ -515,7 +549,7 @@ def test_call_gemini_request_shape_and_empty_response(monkeypatch):
     assert sent["body"]["systemInstruction"]["parts"][0]["text"] == "SYS"
     assert sent["body"]["contents"][0]["parts"][0]["text"] == "Q"
     reply.clear()
-    assert "Не получилось" in assistant.call_gemini("SYS", "Q")
+    assert assistant.call_gemini("SYS", "Q") == ""
 
 
 def test_statement_analysis():

@@ -1,7 +1,10 @@
 import type {
   Budget, Category, PersonalBudget, ImportPreview, MonthCompare, MonthlyReport, NotificationList, NotificationSettings, Recurring, RecurringInput, Role, TelegramStatus, TokenResponse, Transaction, TransactionInput, User,
 } from './types'
-import { tt, type Key } from '../lib/i18nCore'
+import type { Key, Lang } from '../lib/i18nCore'
+import { ApiError, msg, showText, type UiText } from '../lib/messages'
+
+export { ApiError } from '../lib/messages'
 
 const TOKEN_KEY = 'fbt_token'
 const REFRESH_KEY = 'fbt_refresh'
@@ -31,16 +34,17 @@ export const tokenStore = {
   },
 }
 
-export class ApiError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
 // Server messages -> translated UI text
 const MESSAGES: Record<string, Key> = {
+  'Budget not found': 'err.missingRecord',
+  'Category not found': 'err.missingRecord',
+  'Notification not found': 'err.missingRecord',
+  'Recurring expense not found': 'err.missingRecord',
+  'Transaction not found': 'err.missingRecord',
+  'User not found': 'err.missingRecord',
+  'Category does not exist': 'err.categoryInactive',
+  'Forbidden': 'err.forbidden',
+  'Value error, month_start must be the first day of a month': 'err.monthStart',
   'Invalid email or password': 'err.badLogin',
   'Email already registered': 'err.emailTaken',
   'Not authenticated': 'err.session',
@@ -68,14 +72,53 @@ const MESSAGES: Record<string, Key> = {
   'You already have a personal limit for this category and month': 'err.myLimitExists',
   'Personal limit not found': 'err.myLimitMissing',
 }
-const known = (msg: string): string | undefined => (MESSAGES[msg] ? tt(MESSAGES[msg]) : undefined)
+function known(detail: unknown): UiText | undefined {
+  if (typeof detail === 'string' && Object.hasOwn(MESSAGES, detail)) return msg(MESSAGES[detail])
+}
 
-function messageFrom(detail: unknown, fallback: string): string {
-  if (typeof detail === 'string') return known(detail) ?? detail
-  if (Array.isArray(detail)) {
-    return detail.map((d) => known(d.msg) ?? `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`).join('; ')
+type ValidationIssue = {
+  type?: string
+  msg?: string
+  loc?: (string | number)[]
+  ctx?: { max_length?: number; min_length?: number }
+}
+
+function validationMessage(issue: ValidationIssue): UiText {
+  const translated = known(issue.msg)
+  if (translated) return translated
+  const field = Array.isArray(issue.loc) ? issue.loc.at(-1) : undefined
+  if (issue.type === 'missing') return msg('v.required')
+  if (issue.type === 'string_too_long' && typeof issue.ctx?.max_length === 'number') {
+    return msg('v.maxLen', { max: issue.ctx.max_length })
   }
-  return fallback
+  if (issue.type === 'string_too_short' && typeof issue.ctx?.min_length === 'number') {
+    return msg('err.minLen', { min: issue.ctx.min_length })
+  }
+  if (field === 'email') return msg('v.emailBad')
+  if (field === 'day_of_month') return msg('v.dayRange')
+  if (field === 'transaction_date') return msg('v.dateBad')
+  if (field === 'month_start' || field === 'month') return msg('v.monthBad')
+  if (field === 'amount' || field === 'monthly_limit') {
+    if (issue.type === 'greater_than') return msg('v.amountPositive')
+    if (issue.type === 'decimal_max_places') return msg('v.amountDecimals')
+    if (issue.type === 'decimal_max_digits' || issue.type === 'decimal_whole_digits') return msg('v.amountBig')
+    return msg('v.amountNaN')
+  }
+  return msg('err.invalid')
+}
+
+export function apiMessage(detail: unknown, status: number): UiText {
+  if (Array.isArray(detail)) {
+    const issues = detail.filter((item) => item !== null && typeof item === 'object').map(validationMessage)
+    if (issues.length) return { render: () => [...new Set(issues.map(showText))].join(' ') }
+  }
+  const translated = known(detail)
+  if (translated) return translated
+  if (status === 401) return msg('err.session')
+  if (status === 403) return msg('err.forbidden')
+  if (status === 404) return msg('err.missingRecord')
+  if (status === 422 || status === 400) return msg('err.invalid')
+  return msg(status >= 500 ? 'err.unavailable' : 'err.unexpected')
 }
 
 type Options = { method?: string; body?: unknown; file?: Blob; query?: Record<string, string | number | undefined | null> }
@@ -119,7 +162,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
   try {
     res = await fetch(url, { method, headers, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) })
   } catch {
-    throw new ApiError(0, tt('err.offline'))
+    throw new ApiError(0, msg('err.offline'))
   }
 
   if (res.status === 401 && token) {
@@ -130,8 +173,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    const fallback = res.status >= 500 || res.status === 502 ? tt('err.offline') : res.statusText
-    throw new ApiError(res.status, messageFrom(data.detail, fallback))
+    throw new ApiError(res.status, apiMessage(data?.detail, res.status))
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
@@ -157,7 +199,7 @@ export const api = {
   categories: () => request<Category[]>('/api/categories'),
   createCategory: (data: { category_name: string; description: string | null }) =>
     request<Category>('/api/categories', { method: 'POST', body: data }),
-  updateCategory: (id: number, data: Partial<Omit<Category, 'category_id'>>) =>
+  updateCategory: (id: number, data: Partial<Omit<Category, 'category_id' | 'is_seed_category'>>) =>
     request<Category>(`/api/categories/${id}`, { method: 'PATCH', body: data }),
 
   // transactions
@@ -173,7 +215,7 @@ export const api = {
 
   // AI assistant
   assistantStatus: () => request<{ enabled: boolean }>('/api/assistant/status'),
-  ask: (question: string) => request<{ answer: string }>('/api/assistant', { method: 'POST', body: { question } }),
+  ask: (question: string, language?: Lang) => request<{ answer: string; notice?: 'empty_answer' }>('/api/assistant', { method: 'POST', body: { question, language } }),
 
   // bank statement import: the PDF is sent as the request body
   importKaspi: (file: Blob) => request<ImportPreview>('/api/import/kaspi', { method: 'POST', file }),

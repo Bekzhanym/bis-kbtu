@@ -1,6 +1,6 @@
 // React side of i18n: provider, hook and the language switcher.
 import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { LANGS, getCurrentLang, ru, setCurrentLang, translate, type Key, type Lang, type Vars } from './i18nCore'
+import { LANGS, getCurrentLang, setCurrentLang, translate, type Key, type Lang, type Vars } from './i18nCore'
 
 type T = (key: Key, vars?: Vars) => string
 /** Like t(), but values may be elements, e.g. tn('dash.overLimit', { cat: <b>Food</b> }). */
@@ -12,12 +12,15 @@ function interleave(text: string, vars: Record<string, ReactNode>): ReactNode {
 }
 
 const I18nContext = createContext<I18n>({
-  lang: 'ru', setLang: () => {}, t: (k, v) => translate('ru', k, v), tn: (k, v) => interleave(ru[k], v),
+  lang: 'ru', setLang: () => {}, t: (k, v) => translate('ru', k, v), tn: (k, v) => interleave(translate('ru', k), v),
 })
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(getCurrentLang)
-  useEffect(() => { document.documentElement.lang = lang }, [lang])
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = translate(lang, 'app.title')
+  }, [lang])
   const setLang = useCallback((l: Lang) => {
     setCurrentLang(l)
     setLangState(l)

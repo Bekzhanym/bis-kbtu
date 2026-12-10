@@ -1,13 +1,15 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
 
-type Props = { label: string; error?: string; hint?: string; children: ReactNode; className?: string }
+import { showText, type LocalizedText, type UiText } from '../lib/messages'
+
+type Props = { label: string; error?: UiText; hint?: string; children: ReactNode; className?: string }
 
 export function Field({ label, error, hint, children, className }: Props) {
   return (
     <label className={`field ${error ? 'has-error' : ''} ${className ?? ''}`}>
       <span className="field-label">{label}</span>
       {hint && <span className="field-hint">{hint}</span>}
-      {error && <span className="field-error">{error}</span>}
+      {error && <span className="field-error">{showText(error)}</span>}
       {children}
     </label>
   )
@@ -23,8 +25,8 @@ export function MoneyInput(props: InputHTMLAttributes<HTMLInputElement>) {
   )
 }
 
-export function Alert({ kind = 'error', children }: { kind?: 'error' | 'success' | 'warning'; children: ReactNode }) {
-  return <div className={`alert alert-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>{children}</div>
+export function Alert({ kind = 'error', children }: { kind?: 'error' | 'success' | 'warning'; children: ReactNode | LocalizedText }) {
+  return <div className={`alert alert-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>{typeof children === 'object' && children !== null && 'render' in children ? children.render() : children}</div>
 }
 
 /** Side panel with grey rows and a dark total row. */

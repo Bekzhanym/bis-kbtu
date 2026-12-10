@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { errorText, type UiText } from './messages'
+
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<UiText | null>(null)
   const [loading, setLoading] = useState(true)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -14,7 +16,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
       setData(await load())
       setError(null)
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorText(e))
     } finally {
       setLoading(false)
     }

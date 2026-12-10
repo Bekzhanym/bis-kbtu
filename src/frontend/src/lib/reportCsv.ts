@@ -1,12 +1,14 @@
 import type { MonthlyReport } from '../api/types'
+import { categoryLabel } from './categories'
 import { tt } from './i18nCore'
 
 export function monthlyReportCsv(report: MonthlyReport): string {
   const header = tt('report.csvHeader')
-  const rows = report.categories.map(({ category_name, spent, monthly_limit, remaining }) => {
+  const rows = report.categories.map((category) => {
+    const label = categoryLabel(category)
     // Keep user-entered names from being interpreted as spreadsheet formulas.
-    const name = /^[\s\p{Cf}]*[=+\-@]|^[\t\r\n]/u.test(category_name) ? `'${category_name}` : category_name
-    return [`"${name.replaceAll('"', '""')}"`, spent, monthly_limit ?? '', remaining ?? ''].join(',')
+    const name = /^[\s\p{Cf}]*[=+\-@]|^[\t\r\n]/u.test(label) ? `'${label}` : label
+    return [`"${name.replaceAll('"', '""')}"`, category.spent, category.monthly_limit ?? '', category.remaining ?? ''].join(',')
   })
   return '\uFEFF' + [header, ...rows].join('\r\n') + '\r\n'
 }
